@@ -63,6 +63,10 @@ Pharmacists are created by the Pharmacy Admin.
 Super Admin accounts are created manually/administratively.
 5. Backend Architecture
 Use this structure:
+
+
+
+
 backend/
 ├── prisma/
 │   ├── schema.prisma
@@ -183,7 +187,7 @@ backend/
 
 
 
-6. Core Database Models
+7. Core Database Models
 Implement at minimum:
 User
 Account
