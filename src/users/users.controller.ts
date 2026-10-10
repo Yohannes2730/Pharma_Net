@@ -1,11 +1,11 @@
-
 import {
   Controller,
   Get,
+  Param,
   Patch,
   Delete,
-  Param,
   Body,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 
 import { UsersService } from './users.service';
