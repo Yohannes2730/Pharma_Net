@@ -6,10 +6,11 @@ import {
 } from '@nestjs/common';
 
 import { UpdateUserDto } from './dto/update_user.dto';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: any) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   // Get all users
   async findAll() {
@@ -53,10 +54,10 @@ export class UsersService {
   }
 
   // Update user information
-  async update(id: string, updateUserDto: UpdateUserDto) {
+  async update(id: string, dto: UpdateUserDto) {
     await this.findOne(id);
 
-    const { email, phoneNumber } = updateUserDto;
+    const { email, phoneNumber, firstName, lastName } = dto;
 
     if (email || phoneNumber) {
       const existingUser = await this.prisma.user.findFirst({
@@ -77,21 +78,42 @@ export class UsersService {
       }
     }
 
-    return this.prisma.user.update({
-      where: { id },
-      data: updateUserDto,
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        phoneNumber: true,
-        role: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    try {
+      return await this.prisma.user.update({
+        where: { id },
+        data: {
+          ...(firstName !== undefined && { firstName }),
+          ...(lastName !== undefined && { lastName }),
+          ...(email !== undefined && { email }),
+          ...(phoneNumber !== undefined && { phoneNumber }),
+        },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phoneNumber: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+    } catch (error) {
+      // Handles duplicate values if two requests race.
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Email or phone number is already in use',
+        );
+      }
+
+      throw error;
+    }
   }
 
   // Delete a user
