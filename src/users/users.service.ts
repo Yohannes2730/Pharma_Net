@@ -8,11 +8,23 @@ import {
 import { UpdateUserDto } from './dto/update_user.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
+function isPrismaError(
+  error: unknown,
+  code: string,
+): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === code
+  );
+}
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Get all users
+  // Get all users (admin access only)
   async findAll() {
     return this.prisma.user.findMany({
       select: {
@@ -53,30 +65,11 @@ export class UsersService {
     return user;
   }
 
-  // Update user information
+  // Update user profile
   async update(id: string, dto: UpdateUserDto) {
     await this.findOne(id);
 
-    const { email, phoneNumber, firstName, lastName } = dto;
-
-    if (email || phoneNumber) {
-      const existingUser = await this.prisma.user.findFirst({
-        where: {
-          id: { not: id },
-          OR: [
-            ...(email ? [{ email }] : []),
-            ...(phoneNumber ? [{ phoneNumber }] : []),
-          ],
-        },
-        select: { id: true },
-      });
-
-      if (existingUser) {
-        throw new ConflictException(
-          'Email or phone number is already in use',
-        );
-      }
-    }
+    const { firstName, lastName, phoneNumber } = dto;
 
     try {
       return await this.prisma.user.update({
@@ -84,7 +77,6 @@ export class UsersService {
         data: {
           ...(firstName !== undefined && { firstName }),
           ...(lastName !== undefined && { lastName }),
-          ...(email !== undefined && { email }),
           ...(phoneNumber !== undefined && { phoneNumber }),
         },
         select: {
@@ -99,31 +91,18 @@ export class UsersService {
           updatedAt: true,
         },
       });
-    } catch (error) {
-      // Handles duplicate values if two requests race.
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === 'P2002'
-      ) {
+    } catch (error: unknown) {
+      if (isPrismaError(error, 'P2002')) {
         throw new ConflictException(
-          'Email or phone number is already in use',
+          'Phone number is already in use',
         );
+      }
+
+      if (isPrismaError(error, 'P2025')) {
+        throw new NotFoundException('User not found');
       }
 
       throw error;
     }
-  }
-
-  // Delete a user
-  async remove(id: string) {
-    await this.findOne(id);
-
-    await this.prisma.user.delete({
-      where: { id },
-    });
-
-    return { message: 'User deleted successfully' };
   }
 }
