@@ -1,0 +1,20 @@
+model PatientProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+
+  region        String?
+  cityZone      String?
+  subCity       String?
+  woreda        String?
+  streetAddress String?
+  landmark      String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User     @relation(
+    fields: [userId],
+    references: [id],
+    onDelete: Cascade
+  )
+}
