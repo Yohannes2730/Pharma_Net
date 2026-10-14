@@ -20,22 +20,22 @@ model Pharmacy {
   name              String
   logo              String?
   licenseNumber     String         @unique
-  tin               String?        @unique
+  tin               String        @unique
   email             String         @unique
   phone             String
 
   region            String
-  cityZone          String?
-  subCity           String?
-  woreda            String?
-  streetAddress     String?
-  landmark          String?
+  cityZone          String
+  subCity           String
+  woreda            String
+  streetAddress     String
+  landmark          String
 
   latitude          Float?
   longitude         Float?
 
-  openingTime       String?
-  closingTime       String?
+  openingTime       String
+  closingTime       String
   daysOfOperation   String[]
 
   pharmacyType      PharmacyType
