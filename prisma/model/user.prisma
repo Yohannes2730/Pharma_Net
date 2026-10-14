@@ -29,3 +29,4 @@ model User {
   // Existing pharmacy relation
   managedPharmacy Pharmacy? @relation("PharmacyAdmin")
 }
+//
