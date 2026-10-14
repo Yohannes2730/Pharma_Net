@@ -24,7 +24,8 @@ model User {
 
   // Patient profile
   patientProfile PatientProfile?
-
+  //pharmacists profile
+  pharmacistProfile Pharmacist?
   // Existing pharmacy relation
   managedPharmacy Pharmacy? @relation("PharmacyAdmin")
 }
