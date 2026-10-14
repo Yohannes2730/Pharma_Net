@@ -1,3 +1,4 @@
+// related to the user model
 model PatientProfile {
   id            String   @id @default(cuid())
   userId        String   @unique
