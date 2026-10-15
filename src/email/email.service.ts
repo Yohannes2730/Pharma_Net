@@ -1,26 +1,63 @@
-import { Injectable } from '@nestjs/common';
-import { CreateEmailDto } from './dto/create-email.dto';
-import { UpdateEmailDto } from './dto/update-email.dto';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 
 @Injectable()
 export class EmailService {
-  create(createEmailDto: CreateEmailDto) {
-    return 'This action adds a new email';
+  private readonly logger = new Logger(EmailService.name);
+  private readonly transporter: Transporter;
+
+  constructor(private readonly configService: ConfigService) {
+    this.transporter = nodemailer.createTransport({
+      host: this.configService.getOrThrow<string>('SMTP_HOST'),
+      port: Number(this.configService.getOrThrow<string>('SMTP_PORT')),
+      secure:
+        this.configService.get<string>('SMTP_SECURE') === 'true',
+      auth: {
+        user: this.configService.getOrThrow<string>('SMTP_USER'),
+        pass: this.configService.getOrThrow<string>('SMTP_PASSWORD'),
+      },
+    });
   }
 
-  findAll() {
-    return `This action returns all email`;
-  }
+  async sendOtpEmail(
+    email: string,
+    code: string,
+    purpose: 'EMAIL_VERIFICATION' | 'PASSWORD_RESET',
+  ): Promise<void> {
+    const subject =
+      purpose === 'EMAIL_VERIFICATION'
+        ? 'Verify your Pharma_Net email'
+        : 'Reset your Pharma_Net password';
 
-  findOne(id: number) {
-    return `This action returns a #${id} email`;
-  }
+    try {
+      await this.transporter.sendMail({
+        from: this.configService.getOrThrow<string>('SMTP_FROM'),
+        to: email,
+        subject,
+        text: `Your Pharma_Net verification code is ${code}. It expires in 5 minutes. Do not share this code with anyone.`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 480px;">
+            <h2>Pharma_Net</h2>
+            <p>Your verification code is:</p>
+            <h1 style="letter-spacing: 6px;">${code}</h1>
+            <p>This code expires in 5 minutes.</p>
+            <p>If you did not request this code, you can ignore this email.</p>
+          </div>
+        `,
+      });
 
-  update(id: number, updateEmailDto: UpdateEmailDto) {
-    return `This action updates a #${id} email`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} email`;
+      this.logger.log(`OTP email sent to ${email}`);
+    } catch (error) {
+      this.logger.error('Failed to send OTP email');
+      throw new InternalServerErrorException(
+        'Unable to send email. Please try again later.',
+      );
+    }
   }
 }
