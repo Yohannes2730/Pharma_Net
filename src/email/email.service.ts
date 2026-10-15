@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   InternalServerErrorException,
@@ -25,6 +26,53 @@ export class EmailService {
     });
   }
 
+  async sendVerificationLink(
+    email: string,
+    url: string,
+  ): Promise<void> {
+    try {
+      await this.transporter.sendMail({
+        from: this.configService.getOrThrow<string>('SMTP_FROM'),
+        to: email,
+        subject: 'Verify your Pharma_Net email',
+        text: [
+          'Welcome to Pharma_Net!',
+          'Open the following link to verify your email:',
+          url,
+          'If you did not create this account, ignore this email.',
+        ].join('\n\n'),
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 480px;">
+            <h2>Pharma_Net</h2>
+            <p>Welcome! Please verify your email address.</p>
+            <p>
+              <a href="${url}"
+                 style="display:inline-block;padding:12px 18px;
+                        background:#16794b;color:#fff;
+                        text-decoration:none;border-radius:6px">
+                Verify email
+              </a>
+            </p>
+            <p>If the button does not work, open this link:</p>
+            <p><a href="${url}">Verify my email</a></p>
+            <p>If you did not create this account, ignore this email.</p>
+          </div>
+        `,
+      });
+
+      this.logger.log('Verification email sent successfully');
+    } catch (error) {
+      this.logger.error(
+        'Failed to send verification email',
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      throw new InternalServerErrorException(
+        'Unable to send verification email. Please try again later.',
+      );
+    }
+  }
+
   async sendOtpEmail(
     email: string,
     code: string,
@@ -40,21 +88,24 @@ export class EmailService {
         from: this.configService.getOrThrow<string>('SMTP_FROM'),
         to: email,
         subject,
-        text: `Your Pharma_Net verification code is ${code}. It expires in 5 minutes. Do not share this code with anyone.`,
+        text: `Your Pharma_Net code is ${code}. It expires in 5 minutes. Do not share it.`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 480px;">
             <h2>Pharma_Net</h2>
             <p>Your verification code is:</p>
             <h1 style="letter-spacing: 6px;">${code}</h1>
-            <p>This code expires in 5 minutes.</p>
-            <p>If you did not request this code, you can ignore this email.</p>
+            <p>This code expires in 5 minutes. Do not share it.</p>
           </div>
         `,
       });
 
-      this.logger.log(`OTP email sent to ${email}`);
+      this.logger.log('OTP email sent successfully');
     } catch (error) {
-      this.logger.error('Failed to send OTP email');
+      this.logger.error(
+        'Failed to send OTP email',
+        error instanceof Error ? error.stack : undefined,
+      );
+
       throw new InternalServerErrorException(
         'Unable to send email. Please try again later.',
       );

@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { PateintService } from './pateint.service';
-import { CreatePateintDto } from './dto/create-pateint.dto';
+import { CreatePatientDto } from './dto/create-pateint.dto';
 import { UpdatePateintDto } from './dto/update-pateint.dto';
 
 @Controller('pateint')
@@ -8,10 +8,11 @@ export class PateintController {
   constructor(private readonly pateintService: PateintService) {}
 
   @Post()
-  create(@Body() createPateintDto: CreatePateintDto) {
+  create(@Body() createPateintDto: CreatePatientDto) {
     return this.pateintService.create(createPateintDto);
   }
 
+  
   @Get()
   findAll() {
     return this.pateintService.findAll();
