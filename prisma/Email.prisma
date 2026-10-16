@@ -1,6 +1,6 @@
 model Email {
-  id        String   @id @default(cuid())
-  email     String   @unique
+  id         String  @id @default(cuid())
+  email      String  @unique
   isVerified Boolean @default(false)
 
   createdAt DateTime @default(now())

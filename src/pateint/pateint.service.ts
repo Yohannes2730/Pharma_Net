@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { CreatePateintDto } from './dto/create-pateint.dto';
+import { CreatePatientDto } from './dto/create-pateint.dto';
 import { UpdatePateintDto } from './dto/update-pateint.dto';
 
 @Injectable()
 export class PateintService {
-  create(createPateintDto: CreatePateintDto) {
+  create(createPateintDto: CreatePatientDto) {
     return 'This action adds a new pateint';
   }
+
 
   findAll() {
     return `This action returns all pateint`;
@@ -15,6 +16,7 @@ export class PateintService {
   findOne(id: number) {
     return `This action returns a #${id} pateint`;
   }
+
 
   update(id: number, updatePateintDto: UpdatePateintDto) {
     return `This action updates a #${id} pateint`;

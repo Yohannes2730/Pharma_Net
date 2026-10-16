@@ -1,0 +1,32 @@
+enum UserRole {
+  PATIENT
+  PHARMACY_ADMIN
+  PHARMACIST
+  SUPER_ADMIN
+}
+
+model User {
+  id            String  @id @default(cuid())
+  name          String
+  firstName     String
+  lastName      String
+  email         String  @unique
+  emailVerified Boolean @default(false)
+  image         String?
+  phoneNumber   String  @unique
+
+  role     UserRole @default(PATIENT)
+  isActive Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Better Auth relations
+  accounts Account[]
+  sessions Session[]
+
+  // Pharma_Net relations
+  patientProfile    PatientProfile?
+  pharmacistProfile Pharmacist?
+  managedPharmacy   Pharmacy?       @relation("PharmacyAdmin")
+}
