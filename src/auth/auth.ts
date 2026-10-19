@@ -1,6 +1,8 @@
 
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { emailOTP } from 'better-auth/plugins';
+
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 
@@ -69,14 +71,31 @@ export const createAuth = (
       requireEmailVerification: true,
     },
 
-    emailVerification: {
-      sendVerificationEmail: async ({ user, url }) => {
-        await emailService.sendVerificationLink(user.email, url);
-      },
-      sendOnSignUp: true,
-      autoSignInAfterVerification: true,
-      expiresIn: 60 * 60,
-    },
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 3,
+        sendVerificationOnSignUp: true,
+        overrideDefaultEmailVerification: true,
+
+        async sendVerificationOTP({ email, otp, type }) {
+          if (type === 'email-verification') {
+            await emailService.sendOtpEmail(
+              email,
+              otp,
+              'EMAIL_VERIFICATION',
+            );
+          } else if (type === 'forget-password') {
+            await emailService.sendOtpEmail(
+              email,
+              otp,
+              'PASSWORD_RESET',
+            );
+          }
+        },
+      }),
+    ],
 
     session: {
       expiresIn: 60 * 60 * 24 * 7,

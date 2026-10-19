@@ -9,4 +9,3 @@ model Email {
   otps Otp[]
 }
 
-//
