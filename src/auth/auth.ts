@@ -30,7 +30,7 @@ export const createAuth = (
     secret,
 
     trustedOrigins: [
-      process.env.FRONTEND_URL ?? 'http://localhost:3000',
+      process.env.FRONTEND_URL ?? 'http://localhost:3003',
     ],
 
     database: prismaAdapter(prisma, {
