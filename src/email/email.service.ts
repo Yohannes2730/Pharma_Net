@@ -41,7 +41,6 @@ export class EmailService {
       purpose === 'EMAIL_VERIFICATION'
         ? 'Verify your Pharma_Net email'
         : 'Reset your Pharma_Net password';
-
     try {
       await this.transporter.sendMail({
         from: this.configService.getOrThrow<string>('SMTP_FROM'),
