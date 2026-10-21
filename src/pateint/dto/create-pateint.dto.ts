@@ -1,11 +1,37 @@
+
 import {
+  IsEmail,
   IsNotEmpty,
-  IsOptional,
   IsString,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 
 export class CreatePatientDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  firstName: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  lastName: string;
+
+  @IsEmail()
+  @MaxLength(255)
+  email: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  password: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(30)
+  phoneNumber: string;
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
@@ -31,8 +57,8 @@ export class CreatePatientDto {
   @MaxLength(255)
   streetAddress: string;
 
-  @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(255)
-  landmark?: string;
+  landmark: string;
 }

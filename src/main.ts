@@ -7,9 +7,7 @@ import {
 import { ValidationPipe } from '@nestjs/common';
 import { fromNodeHeaders } from 'better-auth/node';
 import { AppModule } from './app.module';
-import { createAuth } from './auth/auth';
-import { PrismaService } from './prisma/prisma.service';
-import { EmailService } from './email/email.service';
+import { BETTER_AUTH } from './auth/auth.module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -25,10 +23,7 @@ async function bootstrap() {
     }),
   );
 
-  const prisma = app.get(PrismaService);
-  const emailService = app.get(EmailService);
-  const auth = createAuth(prisma, emailService);
-
+  const auth = app.get(BETTER_AUTH);
   const fastify = app.getHttpAdapter().getInstance();
 
   fastify.route({
@@ -54,11 +49,11 @@ async function bootstrap() {
 
       reply.status(response.status);
 
-      response.headers.forEach((value, key) => {
-        if (key.toLowerCase() !== 'set-cookie') {
-          reply.header(key, value);
-        }
-      });
+      response.headers.forEach((value: string, key: string) => {
+       if (key.toLowerCase() !== 'set-cookie') {
+        reply.header(key, value);
+      }
+       });
 
       const responseWithCookies = response.headers as Headers & {
         getSetCookie?: () => string[];
