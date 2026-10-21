@@ -13,6 +13,28 @@ import { BETTER_AUTH } from '../auth/auth.module';
 import { createAuth } from '../auth/auth';
 import { CreatePatientDto } from './dto/create-pateint.dto';
 
+const patientSelect = {
+  id: true,
+  region: true,
+  cityZone: true,
+  subCity: true,
+  woreda: true,
+  streetAddress: true,
+  landmark: true,
+  createdAt: true,
+  updatedAt: true,
+  user: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phoneNumber: true,
+      emailVerified: true,
+    },
+  },
+} satisfies Prisma.PatientProfileSelect;
+
 @Injectable()
 export class PateintService {
   constructor(
@@ -21,8 +43,11 @@ export class PateintService {
     private readonly auth: ReturnType<typeof createAuth>,
   ) {}
 
+  /**
+   * Register a patient account through Better Auth
+   * and create the associated patient profile.
+   */
   async create(dto: CreatePatientDto) {
-    // 1. Create the account through Better Auth.
     const result = await this.auth.api.signUpEmail({
       body: {
         name: `${dto.firstName} ${dto.lastName}`,
@@ -34,7 +59,6 @@ export class PateintService {
       },
     });
 
-    // 2. Create the patient profile linked to the auth user.
     try {
       const patient = await this.prisma.patientProfile.create({
         data: {
@@ -46,32 +70,16 @@ export class PateintService {
           streetAddress: dto.streetAddress,
           landmark: dto.landmark,
         },
-        select: {
-          id: true,
-          region: true,
-          cityZone: true,
-          subCity: true,
-          woreda: true,
-          streetAddress: true,
-          landmark: true,
-          user: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              phoneNumber: true,
-              emailVerified: true,
-            },
-          },
-        },
+        select: patientSelect,
       });
 
       return {
-        message: 'Registration successful. Verify your email to continue.',
+        message:
+          'Registration successful. Verify your email to continue.',
         patient,
       };
-    } catch (error) {
+    } catch (error: unknown) {
+      // The account already exists or a unique constraint was violated.
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
@@ -81,60 +89,55 @@ export class PateintService {
         );
       }
 
+      // The Better Auth account may already exist at this point.
+      // Do not expose database details to the client.
       throw new InternalServerErrorException(
         'The account was created, but the patient profile could not be created. Contact support.',
       );
     }
   }
 
+  /**
+   * List all patient profiles.
+   * The controller must restrict this endpoint to SUPER_ADMIN.
+   */
   async findAll() {
     return this.prisma.patientProfile.findMany({
-      select: {
-        id: true,
-        region: true,
-        cityZone: true,
-        subCity: true,
-        woreda: true,
-        streetAddress: true,
-        landmark: true,
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            phoneNumber: true,
-          },
-        },
+      select: patientSelect,
+      orderBy: {
+        createdAt: 'desc',
       },
     });
   }
-
-  async findOne(id: string) {
+  
+  //Return the authenticated user's own patient profile.
+  
+  async findMyProfile(userId: string) {
     const patient = await this.prisma.patientProfile.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        region: true,
-        cityZone: true,
-        subCity: true,
-        woreda: true,
-        streetAddress: true,
-        landmark: true,
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            phoneNumber: true,
-          },
-        },
-      },
+      where: { userId },
+      select: patientSelect,
     });
 
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Patient profile not found.');
+    }
+
+    return patient;
+  }
+
+  //Return a profile only if it belongs to the authenticated user.
+   
+  async findOne(id: string, userId: string) {
+    const patient = await this.prisma.patientProfile.findFirst({
+      where: {
+        id,
+        userId,
+      },
+      select: patientSelect,
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient profile not found.');
     }
 
     return patient;
