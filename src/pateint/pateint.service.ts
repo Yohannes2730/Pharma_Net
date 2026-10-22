@@ -75,7 +75,7 @@ export class PateintService {
 
       return {
         message:
-          'Registration successful. Verify your email to continue.',
+          'Registration successfully. Verify your email to continue.',
         patient,
       };
     } catch (error: unknown) {
@@ -96,7 +96,6 @@ export class PateintService {
       );
     }
   }
-
   /**
    * List all patient profiles.
    * The controller must restrict this endpoint to SUPER_ADMIN.
