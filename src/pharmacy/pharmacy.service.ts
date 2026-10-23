@@ -80,7 +80,7 @@ export class PharmacyService {
         where = {
           pharmacists: {
             some: { userId: actor.id },
-          },
+          },      
         };
         break;
 
