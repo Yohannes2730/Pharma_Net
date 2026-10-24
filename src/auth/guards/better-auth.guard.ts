@@ -32,6 +32,6 @@ export class BetterAuthGuard implements CanActivate {
 
     request.auth = session;
 
-    return true;
+    return true;  
   }
 }
