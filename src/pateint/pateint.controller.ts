@@ -43,7 +43,6 @@ export class PateintController {
         'Only super administrators can list all patients.',
       );
     }
-
     return this.pateintService.findAll();
   }
 

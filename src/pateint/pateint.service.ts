@@ -88,7 +88,6 @@ export class PateintService {
           'A patient profile with these unique details already exists.',
         );
       }
-
       // The Better Auth account may already exist at this point.
       // Do not expose database details to the client.
       throw new InternalServerErrorException(
@@ -138,7 +137,6 @@ export class PateintService {
     if (!patient) {
       throw new NotFoundException('Patient profile not found.');
     }
-
     return patient;
   }
 }

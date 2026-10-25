@@ -29,7 +29,6 @@ export class BetterAuthGuard implements CanActivate {
         'You must log in to access this resource.',
       );
     }
-
     request.auth = session;
 
     return true;  

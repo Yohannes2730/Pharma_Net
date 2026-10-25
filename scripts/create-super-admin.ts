@@ -26,7 +26,7 @@ async function bootstrap() {
   try {
     const prisma = app.get(PrismaService);
     const auth = app.get(BETTER_AUTH);
-
+``
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });

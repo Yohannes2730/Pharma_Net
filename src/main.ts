@@ -44,7 +44,6 @@ async function bootstrap() {
           ? { body: JSON.stringify(request.body ?? {}) }
           : {}),
       });
-
       const response = await auth.handler(authRequest);
 
       reply.status(response.status);
