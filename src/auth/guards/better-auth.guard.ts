@@ -23,7 +23,6 @@ export class BetterAuthGuard implements CanActivate {
     const session = await this.auth.api.getSession({
       headers: fromNodeHeaders(request.headers),
     });
-
     if (!session) {
       throw new UnauthorizedException(
         'You must log in to access this resource.',

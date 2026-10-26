@@ -16,11 +16,9 @@ async function bootstrap() {
   if (!email || !password || !firstName || !lastName || !phoneNumber) {
     throw new Error('Missing Super Admin environment variables.');
   }
-
   if (password.length < 12) {
     throw new Error('Super Admin password must be at least 12 characters.');
   }
-
   const app = await NestFactory.createApplicationContext(AppModule);
 
   try {
