@@ -52,7 +52,6 @@ model Pharmacy {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
-
 model Pharmacist {
   id         String @id @default(cuid())
   userId     String @unique
