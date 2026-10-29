@@ -3,16 +3,25 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma, PharmacyStatus } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePharmacyDto } from './dto/create-pharmacy.dto';
 import { UpdatePharmacyDto } from './dto/update-pharmacy.dto';
 import { UpdatePharmacyStatusDto } from './dto/update-pharmacy-status.dto';
+import {
+  Prisma,
+  PharmacyStatus,
+  UserRole,
+} from '@prisma/client';
+
+import { createAuth } from '../auth/auth';
+import { BETTER_AUTH } from '../auth/auth.module';
+import { CreatePharmacistDto } from './dto/create-pharmacist.dto';
 
 type PharmacyActor = {
   id: string;
@@ -21,7 +30,13 @@ type PharmacyActor = {
 
 @Injectable()
 export class PharmacyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+
+    @Inject(BETTER_AUTH)
+    private readonly auth: ReturnType<typeof createAuth>,
+  ) {}
+
 
   async create(dto: CreatePharmacyDto, adminId: string) {
     if (!adminId?.trim()) {
@@ -325,4 +340,116 @@ export class PharmacyService {
 
     throw error;
   }
+
+
+async createPharmacist(
+  pharmacyId: string,
+  dto: CreatePharmacistDto,
+  actor: PharmacyActor,
+) {
+  if (!actor?.id) {
+    throw new UnauthorizedException(
+      'Authentication is required.',
+    );
+  }
+
+  if (actor.role !== 'PHARMACY_ADMIN') {
+    throw new ForbiddenException(
+      'Only a Pharmacy Admin can create a pharmacist.',
+    );
+  }
+
+  const pharmacy = await this.prisma.pharmacy.findUnique({
+    where: { id: pharmacyId },
+    select: {
+      id: true,
+      adminId: true,
+      status: true,
+    },
+  });
+
+  if (!pharmacy) {
+    throw new NotFoundException('Pharmacy not found.');
+  }
+
+  if (pharmacy.adminId !== actor.id) {
+    throw new ForbiddenException(
+      'You can only add pharmacists to your own pharmacy.',
+    );
+  }
+
+  if (
+    pharmacy.status !== PharmacyStatus.APPROVED &&
+    pharmacy.status !== PharmacyStatus.ACTIVE
+  ) {
+    throw new BadRequestException(
+      'The pharmacy must be approved before adding pharmacists.',
+    );
+  }
+
+  const existingUser = await this.prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: dto.email },
+        { phoneNumber: dto.phoneNumber },
+      ],
+    },
+    select: { id: true },
+  });
+
+  if (existingUser) {
+    throw new ConflictException(
+      'A user with this email or phone number already exists.',
+    );
+  }
+
+  // Better Auth creates the account and manages the password.
+  const result = await this.auth.api.signUpEmail({
+    body: {
+      name: `${dto.firstName} ${dto.lastName}`,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      email: dto.email,
+      password: dto.password,
+      phoneNumber: dto.phoneNumber,
+    },
+  });
+
+  // Assign the role on the server, never from client input.
+  const user = await this.prisma.user.update({
+    where: { id: result.user.id },
+    data: { role: UserRole.PHARMACIST },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      phoneNumber: true,
+      role: true,
+      emailVerified: true,
+      isActive: true,
+    },
+  });
+
+  const pharmacist = await this.prisma.pharmacist.create({
+    data: {
+      userId: user.id,
+      pharmacyId: pharmacy.id,
+    },
+    select: {
+      id: true,
+      userId: true,
+      pharmacyId: true,
+      createdAt: true,
+    },
+  });
+
+  return {
+    message:
+      'Pharmacist account created. Verify the email before signing in.',
+    user,
+    pharmacist,
+  };
+}
+
 }

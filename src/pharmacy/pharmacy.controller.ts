@@ -16,6 +16,7 @@ import { CreatePharmacyDto } from './dto/create-pharmacy.dto';
 import { UpdatePharmacyDto } from './dto/update-pharmacy.dto';
 import { UpdatePharmacyStatusDto } from './dto/update-pharmacy-status.dto';
 import { PharmacyService } from './pharmacy.service';
+import { CreatePharmacistDto } from './dto/create-pharmacist.dto';
 
 interface AuthenticatedRequest {
   auth?: {
@@ -107,4 +108,18 @@ export class PharmacyController {
       this.getActor(request),
     );
   }
+
+@Post(':id/pharmacists')
+createPharmacist(
+  @Param('id') pharmacyId: string,
+  @Body() dto: CreatePharmacistDto,
+  @Req() request: AuthenticatedRequest,
+) {
+  return this.pharmacyService.createPharmacist(
+    pharmacyId,
+    dto,
+    this.getActor(request),
+  );
+}
+
 }
