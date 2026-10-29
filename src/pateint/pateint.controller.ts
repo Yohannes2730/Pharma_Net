@@ -10,11 +10,11 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
-
 import { PateintService } from './pateint.service';
 import { CreatePatientDto } from './dto/create-pateint.dto';
 import { BetterAuthGuard } from '../auth/guards/better-auth.guard';
-
+import { UsersService } from '../users/users.service';
+import  {CreatePharmacyAdminDto} from '../pharmacy/dto/create-Pharmacy-admin.dto';
 type AuthenticatedRequest = FastifyRequest & {
   auth: {
     user: {
@@ -26,8 +26,10 @@ type AuthenticatedRequest = FastifyRequest & {
 
 @Controller('pateints')
 export class PateintController {
-  constructor(private readonly pateintService: PateintService) {}
-
+constructor(
+  private readonly pateintService: PateintService,
+  private readonly usersService: UsersService,
+) {}
   // Public: new patient registration
   @Post()
   create(@Body() dto: CreatePatientDto) {
@@ -52,7 +54,21 @@ export class PateintController {
   findMyProfile(@Req() req: AuthenticatedRequest) {
     return this.pateintService.findMyProfile(req.auth.user.id);
   }
+// Only SUPER_ADMIN can create Pharmacy Admin accounts.
+@UseGuards(BetterAuthGuard)
+@Post('pharmacy-admin')
+createPharmacyAdmin(
+  @Body() dto: CreatePharmacyAdminDto,
+  @Req() req: AuthenticatedRequest,
+) {
+  if (req.auth.user.role !== 'SUPER_ADMIN') {
+    throw new ForbiddenException(
+      'Only super administrators can create Pharmacy Admin accounts.',
+    );
+  }
 
+  return this.usersService.createPharmacyAdmin(dto);
+}
   // A patient can access only their own profile by ID
   @UseGuards(BetterAuthGuard)
   @Get(':id')
