@@ -28,8 +28,8 @@ type AuthenticatedRequest = FastifyRequest & {
 export class PateintController {
 constructor(
   private readonly pateintService: PateintService,
-  // private readonly usersService: UsersService,
 ) {}
+
   // Public: new patient registration
   @Post()
   create(@Body() dto: CreatePatientDto) {
