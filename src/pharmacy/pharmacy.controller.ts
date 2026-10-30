@@ -17,6 +17,10 @@ import { UpdatePharmacyDto } from './dto/update-pharmacy.dto';
 import { UpdatePharmacyStatusDto } from './dto/update-pharmacy-status.dto';
 import { PharmacyService } from './pharmacy.service';
 import { CreatePharmacistDto } from './dto/create-pharmacist.dto';
+import  {CreatePharmacyAdminDto} from '../pharmacy/dto/create-Pharmacy-admin.dto';
+
+import {UsersService} from '../users/users.service';
+
 
 interface AuthenticatedRequest {
   auth?: {
@@ -32,6 +36,7 @@ interface AuthenticatedRequest {
 export class PharmacyController {
   constructor(
     private readonly pharmacyService: PharmacyService,
+  private readonly usersService: UsersService,
   ) {}
 
   private getActor(request: AuthenticatedRequest) {
@@ -108,6 +113,22 @@ export class PharmacyController {
       this.getActor(request),
     );
   }
+// Only SUPER_ADMIN can create Pharmacy Admin accounts.
+@Post('pharmacy-admin')
+createPharmacyAdmin(
+  @Body() dto: CreatePharmacyAdminDto,
+  @Req() req: AuthenticatedRequest,
+) {
+  const actor = this.getActor(req);
+
+  if (actor.role !== 'SUPER_ADMIN') {
+    throw new ForbiddenException(
+      'Only super administrators can create Pharmacy Admin accounts.',
+    );
+  }
+
+  return this.usersService.createPharmacyAdmin(dto);
+}
 
 @Post(':id/pharmacists')
 createPharmacist(
