@@ -205,7 +205,7 @@ export class PharmacyService {
         'You may only update a pharmacy you manage.',
       );
     }
-
+    
     // Only explicitly allowed fields can be updated.
     // Omitted fields remain unchanged.
     const data = Object.fromEntries(
@@ -340,7 +340,6 @@ export class PharmacyService {
 
     throw error;
   }
-
 
 async createPharmacist(
   pharmacyId: string,

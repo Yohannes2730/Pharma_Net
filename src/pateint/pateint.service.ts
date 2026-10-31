@@ -72,7 +72,6 @@ export class PateintService {
         },
         select: patientSelect,
       });
-
       return {
         message:
           'Registration successfully. Verify your email to continue.',
