@@ -353,14 +353,12 @@ async createPharmacist(
       'Authentication is required.',
     );
   }
-
   // 2. Only Pharmacy Admin can add pharmacists
   if (actor.role !== 'PHARMACY_ADMIN') {
     throw new ForbiddenException(
       'Only a Pharmacy Admin can create a pharmacist.',
     );
   }
-
   // 3. Find pharmacy
   const pharmacy = await this.prisma.pharmacy.findUnique({
     where: { id: pharmacyId },
