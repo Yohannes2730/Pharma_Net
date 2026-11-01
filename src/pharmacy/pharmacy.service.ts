@@ -341,23 +341,27 @@ export class PharmacyService {
     throw error;
   }
 
+
 async createPharmacist(
   pharmacyId: string,
   dto: CreatePharmacistDto,
   actor: PharmacyActor,
 ) {
+  // 1. Authentication
   if (!actor?.id) {
     throw new UnauthorizedException(
       'Authentication is required.',
     );
   }
 
+  // 2. Only Pharmacy Admin can add pharmacists
   if (actor.role !== 'PHARMACY_ADMIN') {
     throw new ForbiddenException(
       'Only a Pharmacy Admin can create a pharmacist.',
     );
   }
 
+  // 3. Find pharmacy
   const pharmacy = await this.prisma.pharmacy.findUnique({
     where: { id: pharmacyId },
     select: {
@@ -371,12 +375,14 @@ async createPharmacist(
     throw new NotFoundException('Pharmacy not found.');
   }
 
+  // 4. Verify pharmacy ownership
   if (pharmacy.adminId !== actor.id) {
     throw new ForbiddenException(
       'You can only add pharmacists to your own pharmacy.',
     );
   }
 
+  // 5. Pharmacy must be approved
   if (
     pharmacy.status !== PharmacyStatus.APPROVED &&
     pharmacy.status !== PharmacyStatus.ACTIVE
@@ -386,6 +392,7 @@ async createPharmacist(
     );
   }
 
+  // 6. Check existing user
   const existingUser = await this.prisma.user.findFirst({
     where: {
       OR: [
@@ -402,7 +409,7 @@ async createPharmacist(
     );
   }
 
-  // Better Auth creates the account and manages the password.
+  // 7. Create account using Better Auth
   const result = await this.auth.api.signUpEmail({
     body: {
       name: `${dto.firstName} ${dto.lastName}`,
@@ -414,10 +421,12 @@ async createPharmacist(
     },
   });
 
-  // Assign the role on the server, never from client input.
+  // 8. Assign pharmacist role on the server
   const user = await this.prisma.user.update({
     where: { id: result.user.id },
-    data: { role: UserRole.PHARMACIST },
+    data: {
+      role: UserRole.PHARMACIST,
+    },
     select: {
       id: true,
       firstName: true,
@@ -430,6 +439,7 @@ async createPharmacist(
     },
   });
 
+  // 9. Create pharmacist profile
   const pharmacist = await this.prisma.pharmacist.create({
     data: {
       userId: user.id,
@@ -442,13 +452,13 @@ async createPharmacist(
       createdAt: true,
     },
   });
-
   return {
     message:
-      'Pharmacist account created. Verify the email before signing in.',
+      'Pharmacist account created successfully. Verify the email before signing in.',
     user,
     pharmacist,
   };
 }
+
 
 }
