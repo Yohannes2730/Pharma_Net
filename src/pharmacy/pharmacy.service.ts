@@ -379,7 +379,6 @@ async createPharmacist(
       'You can only add pharmacists to your own pharmacy.',
     );
   }
-
   // 5. Pharmacy must be approved
   if (
     pharmacy.status !== PharmacyStatus.APPROVED &&
@@ -389,7 +388,6 @@ async createPharmacist(
       'The pharmacy must be approved before adding pharmacists.',
     );
   }
-
   // 6. Check existing user
   const existingUser = await this.prisma.user.findFirst({
     where: {
