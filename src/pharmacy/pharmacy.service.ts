@@ -341,7 +341,6 @@ export class PharmacyService {
     throw error;
   }
 
-
 async createPharmacist(
   pharmacyId: string,
   dto: CreatePharmacistDto,
