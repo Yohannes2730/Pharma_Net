@@ -1,0 +1,56 @@
+enum DosageForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  CREAM
+  OINTMENT
+  DROPS
+  INHALER
+  POWDER
+  OTHER
+}
+
+model Medicine {
+  id           String     @id @default(cuid())
+  name         String
+  genericName  String?
+  brandName    String?
+  strength     String?
+  dosageForm   DosageForm
+  manufacturer String?
+
+  barcode String? @unique
+  qrCode  String? @unique
+
+  description          String?
+  requiresPrescription Boolean @default(false)
+  isActive             Boolean @default(true)
+
+  // Correct relation
+  pharmacyStocks PharmacyMedicine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PharmacyMedicine {
+  id         String @id @default(cuid())
+  pharmacyId String
+  medicineId String
+
+  quantity     Int       @default(0)
+  sellingPrice Decimal   @db.Decimal(10, 2)
+  expiryDate   DateTime?
+  batchNumber  String?
+
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([pharmacyId, medicineId, batchNumber])
+  @@index([pharmacyId])
+  @@index([medicineId])
+}

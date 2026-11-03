@@ -48,10 +48,11 @@ model Pharmacy {
   admin   User   @relation("PharmacyAdmin", fields: [adminId], references: [id], onDelete: Restrict)
 
   pharmacists Pharmacist[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  medicines   PharmacyMedicine[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 }
+
 model Pharmacist {
   id         String @id @default(cuid())
   userId     String @unique

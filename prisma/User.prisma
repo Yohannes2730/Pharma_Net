@@ -26,7 +26,7 @@ model User {
   sessions Session[]
 
   // Pharma_Net relations
-  PatientProfile   PatientProfile?
+  PatientProfile    PatientProfile?
   pharmacistProfile Pharmacist?
   managedPharmacy   Pharmacy?       @relation("PharmacyAdmin")
 }
