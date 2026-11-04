@@ -10,7 +10,6 @@ enum DosageForm {
   POWDER
   OTHER
 }
-
 model Medicine {
   id           String     @id @default(cuid())
   name         String
