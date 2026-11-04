@@ -8,6 +8,7 @@ import { EmailModule } from './email/email.module';
 import { PateintModule } from './pateint/pateint.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
+import { MedicineModule } from './medicine/medicine.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { PharmacyModule } from './pharmacy/pharmacy.module';
     PateintModule,
     EmailModule,
     PharmacyModule,
+    MedicineModule,
   ],
   controllers: [AppController],
   providers: [AppService],
