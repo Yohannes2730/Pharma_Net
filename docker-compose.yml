@@ -1,0 +1,41 @@
+services:
+  backend:
+    image: pharma-net-backend:latest
+    container_name: pharma-net-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3003
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "3003:3003"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - pharma-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: pharma-net-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - pharma-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - pharma-network
+
+networks:
+  pharma-network:
+    driver: bridge
+
+volumes:
+  pharma-redis-data:
