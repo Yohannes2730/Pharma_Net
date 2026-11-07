@@ -108,7 +108,7 @@ export class PateintService {
   }
   
   //Return the authenticated user's own patient profile.
-  
+
   async findMyProfile(userId: string) {
     const patient = await this.prisma.patientProfile.findUnique({
       where: { userId },

@@ -6,7 +6,6 @@ import {
   MinLength,
 } from 'class-validator';
 
-
 export class CreatePharmacistDto {
   @IsString()
   @IsNotEmpty()
