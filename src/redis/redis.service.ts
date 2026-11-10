@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   Logger,
@@ -41,6 +42,28 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   async del(key: string): Promise<void> {
     await this.redis.del(key);
+  }
+
+  async incrementWithExpiry(
+    key: string,
+    ttlSeconds: number,
+  ): Promise<number> {
+    const script = `
+      local count = redis.call('INCR', KEYS[1])
+      if count == 1 then
+        redis.call('EXPIRE', KEYS[1], ARGV[1])
+      end
+      return count
+    `;
+
+    const result = await this.redis.eval(
+      script,
+      1,
+      key,
+      ttlSeconds,
+    );
+
+    return Number(result);
   }
 
   async ping(): Promise<string> {

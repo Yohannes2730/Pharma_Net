@@ -5,10 +5,12 @@ import { emailOTP } from 'better-auth/plugins';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { RedisService } from '../redis/redis.service';
 
 export const createAuth = (
   prisma: PrismaService,
   emailService: EmailService,
+  redisService: RedisService,
 ) => {
   const baseURL = process.env.BETTER_AUTH_URL;
   const secret = process.env.BETTER_AUTH_SECRET;
