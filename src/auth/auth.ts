@@ -5,12 +5,10 @@ import { emailOTP } from 'better-auth/plugins';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
-import { RedisService } from '../redis/redis.service';
 
 export const createAuth = (
   prisma: PrismaService,
   emailService: EmailService,
-  redisService: RedisService,
 ) => {
   const baseURL = process.env.BETTER_AUTH_URL;
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -29,6 +27,7 @@ export const createAuth = (
     appName: 'Pharma_Net',
 
     baseURL,
+
     secret,
 
     trustedOrigins: [
@@ -45,20 +44,24 @@ export const createAuth = (
           type: 'string',
           required: true,
         },
+
         lastName: {
           type: 'string',
           required: true,
         },
+
         phoneNumber: {
           type: 'string',
           required: true,
         },
+
         role: {
           type: 'string',
           required: false,
           defaultValue: 'PATIENT',
           input: false,
         },
+
         isActive: {
           type: 'boolean',
           required: false,
