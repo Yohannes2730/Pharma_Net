@@ -9,6 +9,7 @@ import { PateintModule } from './pateint/pateint.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { MedicineModule } from './medicine/medicine.module';
+import { RedisModule } from './redis/redis.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { MedicineModule } from './medicine/medicine.module';
     EmailModule,
     PharmacyModule,
     MedicineModule,
+    RedisModule,
   ],
   controllers: [AppController],
   providers: [AppService],
