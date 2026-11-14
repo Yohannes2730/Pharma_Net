@@ -1,11 +1,12 @@
-
 import {
   Injectable,
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  BadGatewayException,
 } from '@nestjs/common';
 
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddPharmacyStockDto } from './dto/add-pharmacy-stock.dto';
 import { PharmacyStatus } from '@prisma/client';
@@ -15,11 +16,22 @@ interface MedicineActor {
   role: string;
 }
 
+interface GtinHubProduct {
+  name?: unknown;
+  brand?: unknown;
+  description?: unknown;
+  category?: unknown;
+  image_url?: unknown;
+}
+
 @Injectable()
 export class MedicineService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
-  // Find an active medicine using its barcode or QR code.
+  // Find medicine locally first, then search GTINHub.
   async lookupByBarcode(code: string) {
     const normalizedCode = code?.trim();
 
@@ -29,6 +41,7 @@ export class MedicineService {
       );
     }
 
+    // 1. Search the local medicine catalog first.
     const medicine = await this.prisma.medicine.findFirst({
       where: {
         isActive: true,
@@ -39,11 +52,181 @@ export class MedicineService {
       },
     });
 
-    if (!medicine) {
-      throw new NotFoundException('Medicine not found.');
+    if (medicine) {
+      return {
+        source: 'LOCAL',
+        found: true,
+        medicine,
+      };
     }
 
-    return medicine;
+    // 2. GTINHub lookup currently accepts numeric GTIN codes.
+    if (!/^\d{8,14}$/.test(normalizedCode)) {
+      throw new BadRequestException(
+        'Medicine was not found locally. External lookup requires an 8 to 14 digit GTIN.',
+      );
+    }
+
+    // 3. Use a fixed external API host.
+        // 3. Use a fixed external API host.
+    const url =
+      `https://gtinhub.com/api/v1/product/${encodeURIComponent(normalizedCode)}`;
+
+    const apiKey = this.configService.get<string>(
+      'GTINHUB_API_KEY',
+    );
+
+    let response: Response;
+
+    try {
+      response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          ...(apiKey ? { 'X-API-Key': apiKey } : {}),
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      return {
+        source: 'NONE',
+        found: false,
+        externalLookupAvailable: false,
+        message:
+          'Medicine was not found locally. External lookup is unavailable. You can register the medicine manually.',
+      };
+    }
+
+    // Handle external API rate limits and server errors gracefully.
+    if (response.status === 429 || response.status >= 500) {
+      return {
+        source: 'NONE',
+        found: false,
+        externalLookupAvailable: false,
+        message:
+          'Medicine was not found locally. GTINHub is temporarily unavailable. You can register the medicine manually.',
+      };
+    }
+
+    if (response.status === 404) {
+      return {
+        source: 'GTINHUB',
+        found: false,
+        externalLookupAvailable: true,
+        message: 'No product information was found for this barcode.',
+      };
+    }
+
+    if (!response.ok) {
+      throw new BadGatewayException(
+        'GTINHub returned an unexpected response.',
+      );
+    }
+
+    // 4. Read the external response with a size limit.
+    const MAX_RESPONSE_SIZE = 256 * 1024;
+
+    const contentLength = Number(
+      response.headers.get('content-length') ?? 0,
+    );
+
+    if (contentLength > MAX_RESPONSE_SIZE) {
+      throw new BadGatewayException(
+        'External product response is too large.',
+      );
+    }
+
+    let responseText: string;
+
+    try {
+      responseText = await response.text();
+    } catch {
+      throw new BadGatewayException(
+        'Could not read the GTINHub response.',
+      );
+    }
+
+    if (
+      new TextEncoder().encode(responseText).length >
+      MAX_RESPONSE_SIZE
+    ) {
+      throw new BadGatewayException(
+        'External product response is too large.',
+      );
+    }
+
+    let data: unknown;
+
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      throw new BadGatewayException(
+        'Invalid response received from GTINHub.',
+      );
+    }
+
+    // 5. Validate the response structure.
+    if (
+      typeof data !== 'object' ||
+      data === null ||
+      !('found' in data) ||
+      data.found !== true ||
+      !('product' in data) ||
+      typeof data.product !== 'object' ||
+      data.product === null
+    ) {
+      throw new NotFoundException(
+        'No product information was found for this barcode.',
+      );
+    }
+
+    const product = data.product as GtinHubProduct;
+
+    // 6. Accept only HTTPS images hosted by GTINHub.
+    let imageUrl: string | null = null;
+
+    if (typeof product.image_url === 'string') {
+      try {
+        const parsedUrl = new URL(product.image_url);
+
+        if (
+          parsedUrl.protocol === 'https:' &&
+          parsedUrl.hostname === 'gtinhub.com'
+        ) {
+          imageUrl = parsedUrl.toString();
+        }
+      } catch {
+        imageUrl = null;
+      }
+    }
+
+    // 7. Return a preview only. Do not automatically save it
+    // because external product data may be inaccurate.
+    return {
+      source: 'GTINHUB',
+      found: true,
+      requiresVerification: true,
+      product: {
+        gtin: normalizedCode,
+        name:
+          typeof product.name === 'string'
+            ? product.name
+            : null,
+        brand:
+          typeof product.brand === 'string'
+            ? product.brand
+            : null,
+        description:
+          typeof product.description === 'string'
+            ? product.description
+            : null,
+        category:
+          typeof product.category === 'string'
+            ? product.category
+            : null,
+        imageUrl,
+      },
+    };
   }
 
   // Check whether the user can manage this pharmacy's stock.
@@ -125,7 +308,7 @@ export class MedicineService {
     const batchNumber = dto.batchNumber?.trim() || null;
 
     // Find existing stock with the same pharmacy,
-    // medicine, and batch number (including null).
+    // medicine, and batch number.
     const existingStock =
       await this.prisma.pharmacyMedicine.findFirst({
         where: {
@@ -135,7 +318,7 @@ export class MedicineService {
         },
       });
 
-    // If the same batch already exists, increase quantity.
+    // Increase quantity when the same batch already exists.
     if (existingStock) {
       return this.prisma.pharmacyMedicine.update({
         where: {
@@ -156,7 +339,7 @@ export class MedicineService {
       });
     }
 
-    // Otherwise, create a new stock record.
+    // Create a new stock batch when it does not exist.
     return this.prisma.pharmacyMedicine.create({
       data: {
         pharmacyId,
