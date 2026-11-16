@@ -13,7 +13,7 @@ import {
 import { MedicineService } from './medicine.service';
 import { AddPharmacyStockDto } from './dto/add-pharmacy-stock.dto';
 import { BetterAuthGuard } from '../auth/guards/better-auth.guard';
-
+import { RegisterPharmacyMedicineDto } from './dto/register-pharmacy-medicine.dto';
 interface AuthenticatedRequest {
   auth?: {
     user: {
@@ -29,7 +29,22 @@ export class MedicineController {
   constructor(
     private readonly medicineService: MedicineService,
   ) {}
+// POST /medicine/pharmacy/:pharmacyId/register
+// Register a new medicine and add its initial stock.
+   @Post('pharmacy/:pharmacyId/register')
+   registerPharmacyMedicine(
+  @Param('pharmacyId') pharmacyId: string,
+  @Body() dto: RegisterPharmacyMedicineDto,
+  @Req() request: AuthenticatedRequest,
+) {
+  const actor = this.getActor(request);
 
+  return this.medicineService.registerPharmacyMedicine(
+    pharmacyId,
+    dto,
+    actor,
+    );
+  }
   // Extract authenticated user information.
   private getActor(request: AuthenticatedRequest) {
     const user = request.auth?.user;

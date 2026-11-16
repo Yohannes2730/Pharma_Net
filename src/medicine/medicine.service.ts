@@ -4,12 +4,14 @@ import {
   ForbiddenException,
   NotFoundException,
   BadGatewayException,
+  ConflictException,
 } from '@nestjs/common';
 
 import { ConfigService } from '@nestjs/config';
+import { Prisma, PharmacyStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddPharmacyStockDto } from './dto/add-pharmacy-stock.dto';
-import { PharmacyStatus } from '@prisma/client';
+import { RegisterPharmacyMedicineDto } from './dto/register-pharmacy-medicine.dto';
 
 interface MedicineActor {
   id: string;
@@ -31,6 +33,92 @@ export class MedicineService {
     private readonly configService: ConfigService,
   ) {}
 
+  // Register a new medicine and add its initial pharmacy stock.
+async registerPharmacyMedicine(
+  pharmacyId: string,
+  dto: RegisterPharmacyMedicineDto,
+  actor: MedicineActor,
+) {
+  await this.ensureCanManageStock(pharmacyId, actor);
+
+  const barcode = dto.barcode?.trim() || null;
+  const qrCode = dto.qrCode?.trim() || null;
+
+  // Prevent duplicate medicine registration.
+  if (barcode || qrCode) {
+    const existingMedicine = await this.prisma.medicine.findFirst({
+      where: {
+        OR: [
+          ...(barcode ? [{ barcode }] : []),
+          ...(qrCode ? [{ qrCode }] : []),
+        ],
+      },
+    });
+
+    if (existingMedicine) {
+      throw new ConflictException(
+        'A medicine with this barcode or QR code already exists. Use the existing medicine stock endpoint.',
+      );
+    }
+  }
+
+  const batchNumber = dto.batchNumber?.trim() || null;
+
+  try {
+    return await this.prisma.$transaction(async (tx) => {
+      // 1. Create medicine in the central catalog.
+      const medicine = await tx.medicine.create({
+        data: {
+          name: dto.name.trim(),
+          genericName: dto.genericName?.trim() || null,
+          brandName: dto.brandName?.trim() || null,
+          strength: dto.strength?.trim() || null,
+          dosageForm: dto.dosageForm,
+          manufacturer: dto.manufacturer?.trim() || null,
+          barcode,
+          qrCode,
+          description: dto.description?.trim() || null,
+          requiresPrescription:
+            dto.requiresPrescription ?? false,
+        },
+      });
+
+      // 2. Add initial stock to this pharmacy.
+      const stock = await tx.pharmacyMedicine.create({
+        data: {
+          pharmacyId,
+          medicineId: medicine.id,
+          quantity: dto.quantity,
+          sellingPrice: dto.sellingPrice,
+          expiryDate: dto.expiryDate
+            ? new Date(dto.expiryDate)
+            : null,
+          batchNumber,
+        },
+        include: {
+          medicine: true,
+        },
+      });
+
+      return {
+        message: 'Medicine registered and added to pharmacy stock successfully.',
+        medicine,
+        stock,
+      };
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new ConflictException(
+        'A medicine with this barcode or QR code already exists.',
+      );
+    }
+
+    throw error;
+  }
+}
   // Find medicine locally first, then search GTINHub.
   async lookupByBarcode(code: string) {
     const normalizedCode = code?.trim();
