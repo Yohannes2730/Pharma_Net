@@ -182,7 +182,6 @@ async registerPharmacyMedicine(
           'Medicine was not found locally. External lookup is unavailable. You can register the medicine manually.',
       };
     }
-
     // Handle external API rate limits and server errors gracefully.
     if (response.status === 429 || response.status >= 500) {
       return {
@@ -314,7 +313,6 @@ async registerPharmacyMedicine(
       },
     };
   }
-
   // Check whether the user can manage this pharmacy's stock.
   private async ensureCanManageStock(
     pharmacyId: string,
