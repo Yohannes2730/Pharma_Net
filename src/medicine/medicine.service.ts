@@ -128,7 +128,6 @@ async registerPharmacyMedicine(
         'Barcode or QR code is required.',
       );
     }
-
     // 1. Search the local medicine catalog first.
     const medicine = await this.prisma.medicine.findFirst({
       where: {
@@ -147,7 +146,6 @@ async registerPharmacyMedicine(
         medicine,
       };
     }
-
     // 2. GTINHub lookup currently accepts numeric GTIN codes.
     if (!/^\d{8,14}$/.test(normalizedCode)) {
       throw new BadRequestException(
