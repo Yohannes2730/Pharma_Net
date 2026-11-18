@@ -60,7 +60,6 @@ export class MedicineController {
       role: user.role ?? '',
     };
   }
-
   // GET /medicine/barcode/:code
   // Find medicine using barcode or QR code.
   @Get('barcode/:code')
@@ -69,7 +68,6 @@ export class MedicineController {
   ) {
     return this.medicineService.lookupByBarcode(code);
   }
-
   // POST /medicine/pharmacy/:pharmacyId/stock
   // Add medicine to pharmacy stock.
   @Post('pharmacy/:pharmacyId/stock')
