@@ -84,7 +84,6 @@ export class MedicineController {
       actor,
     );
   }
-
   // GET /medicine/pharmacy/:pharmacyId/stock
   // Get all medicines in a pharmacy.
   @Get('pharmacy/:pharmacyId/stock')
