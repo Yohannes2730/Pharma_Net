@@ -37,7 +37,6 @@ export class PharmacyService {
     private readonly auth: ReturnType<typeof createAuth>,
   ) {}
 
-
   async create(dto: CreatePharmacyDto, adminId: string) {
     if (!adminId?.trim()) {
       throw new UnauthorizedException(
