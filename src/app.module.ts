@@ -10,6 +10,9 @@ import { PrismaModule } from './prisma/prisma.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { MedicineModule } from './medicine/medicine.module';
 import { RedisModule } from './redis/redis.module';
+import { OrdersModule } from './orders/orders.module';
+import { PriscriptionModule } from './priscription/priscription.module';
+import { InventoryModule } from './inventory/inventory.module';
 
 @Module({
   imports: [
@@ -24,6 +27,9 @@ import { RedisModule } from './redis/redis.module';
     PharmacyModule,
     MedicineModule,
     RedisModule,
+    OrdersModule,
+    PriscriptionModule,
+    InventoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
