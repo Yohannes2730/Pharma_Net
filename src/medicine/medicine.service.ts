@@ -183,7 +183,10 @@ async registerPharmacyMedicine(
       };
     }
     // Handle external API rate limits and server errors gracefully.
-    if (response.status === 429 || response.status >= 500) {
+    if (
+      response.status === 429 ||
+      response.status >= 500
+    ) {
       return {
         source: 'NONE',
         found: false,
@@ -267,7 +270,47 @@ async registerPharmacyMedicine(
 
     const product = data.product as GtinHubProduct;
 
-    // 6. Accept only HTTPS images hosted by GTINHub.
+    // 6. Validate basic external product information.
+    const productName =
+      typeof product.name === 'string'
+        ? product.name.trim()
+        : '';
+
+    const productCategory =
+      typeof product.category === 'string'
+        ? product.category.trim()
+        : '';
+
+    if (!productName) {
+      return {
+        source: 'GTINHUB',
+        found: false,
+        requiresVerification: true,
+        message:
+          'External product has no valid name. Please verify and register manually.',
+      };
+    }
+
+    // Reject clearly non-pharmaceutical products. This is only a basic
+    // filter; it does not prove that an external result is a medicine.
+    const nonMedicineKeywords =
+      /\b(vehicle|automotive|car|engine oil|lubricant)\b/i;
+
+    if (
+      nonMedicineKeywords.test(
+        `${productName} ${productCategory}`,
+      )
+    ) {
+      return {
+        source: 'GTINHUB',
+        found: false,
+        requiresVerification: true,
+        message:
+          'External product is not recognized as a medicine. Please verify and register manually.',
+      };
+    }
+
+    // 7. Accept only HTTPS images hosted by GTINHub.
     let imageUrl: string | null = null;
 
     if (typeof product.image_url === 'string') {
@@ -285,7 +328,7 @@ async registerPharmacyMedicine(
       }
     }
 
-    // 7. Return a preview only. Do not automatically save it
+    // 8. Return a preview only. Do not automatically save it
     // because external product data may be inaccurate.
     return {
       source: 'GTINHUB',
@@ -293,10 +336,7 @@ async registerPharmacyMedicine(
       requiresVerification: true,
       product: {
         gtin: normalizedCode,
-        name:
-          typeof product.name === 'string'
-            ? product.name
-            : null,
+        name: productName,
         brand:
           typeof product.brand === 'string'
             ? product.brand
@@ -305,10 +345,7 @@ async registerPharmacyMedicine(
           typeof product.description === 'string'
             ? product.description
             : null,
-        category:
-          typeof product.category === 'string'
-            ? product.category
-            : null,
+        category: productCategory || null,
         imageUrl,
       },
     };
