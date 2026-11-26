@@ -47,10 +47,11 @@ model Pharmacy {
   adminId String @unique
   admin   User   @relation("PharmacyAdmin", fields: [adminId], references: [id], onDelete: Restrict)
 
-  pharmacists Pharmacist[]
-  medicines   PharmacyMedicine[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  pharmacists          Pharmacist[]
+  medicines            PharmacyMedicine[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  prescriptionRequests PrescriptionRequest[]
 }
 
 model Pharmacist {

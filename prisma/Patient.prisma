@@ -9,8 +9,9 @@ model PatientProfile {
   streetAddress String
   landmark      String
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  prescriptions Prescription[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

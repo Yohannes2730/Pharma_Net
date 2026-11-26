@@ -7,7 +7,7 @@ import {
 import { ValidationPipe } from '@nestjs/common';
 import { fromNodeHeaders } from 'better-auth/node';
 import { createHash } from 'node:crypto';
-
+import multipart from '@fastify/multipart';
 import { AppModule } from './app.module';
 import { BETTER_AUTH } from './auth/auth.module';
 import { RedisService } from './redis/redis.service';
@@ -17,6 +17,13 @@ async function bootstrap() {
     AppModule,
     new FastifyAdapter(),
   );
+
+  await app.register(multipart, {
+    limits: {
+      files: 1,
+      fileSize: 10 * 1024 * 1024, // 10 MB
+    },
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({

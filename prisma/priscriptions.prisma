@@ -1,0 +1,64 @@
+enum PrescriptionStatus {
+  UPLOADED
+  PHARMACY_SELECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum PrescriptionRequestType {
+  PICKUP
+  DELIVERY
+}
+
+enum PrescriptionRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  PROCESSING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+model Prescription {
+  id        String             @id @default(cuid())
+  patientId String
+  fileUrl   String
+  fileName  String
+  fileType  String
+  notes     String?
+  status    PrescriptionStatus @default(UPLOADED)
+
+  requests PrescriptionRequest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([status])
+}
+
+model PrescriptionRequest {
+  id             String @id @default(cuid())
+  prescriptionId String
+  pharmacyId     String
+
+  requestType PrescriptionRequestType
+  status      PrescriptionRequestStatus @default(PENDING)
+
+  deliveryAddress String?
+  patientNote     String?
+  pharmacyNote    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  pharmacy     Pharmacy     @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+
+  @@index([prescriptionId])
+  @@index([pharmacyId, status])
+  @@index([requestType])
+}
