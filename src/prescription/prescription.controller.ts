@@ -142,7 +142,6 @@ export class PrescriptionsController {
       dto,
     );
   }
-
   // ------------------------------------------
   // PATIENT HISTORY
   // ------------------------------------------
@@ -155,7 +154,6 @@ export class PrescriptionsController {
       authRequest.auth.user.id,
     );
   }
-
   // ------------------------------------------
   // PATIENT VIEW PRESCRIPTION
   // ------------------------------------------
