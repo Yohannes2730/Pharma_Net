@@ -13,5 +13,6 @@ model PatientProfile {
   updatedAt     DateTime       @updatedAt
   prescriptions Prescription[]
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
 }

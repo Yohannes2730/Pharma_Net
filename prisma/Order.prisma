@@ -1,0 +1,66 @@
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum OrderType {
+  PICKUP
+  DELIVERY
+}
+
+model Order {
+  id          String @id @default(cuid())
+  orderNumber String @unique
+
+  patientId  String
+  pharmacyId String
+
+  orderType OrderType
+  status    OrderStatus @default(PENDING)
+
+  deliveryAddress String?
+  patientNote     String?
+
+  subtotal    Decimal @db.Decimal(10, 2)
+  deliveryFee Decimal @default(0) @db.Decimal(10, 2)
+  totalAmount Decimal @db.Decimal(10, 2)
+
+  patient  PatientProfile @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  pharmacy Pharmacy       @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+
+  items OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([pharmacyId])
+  @@index([status])
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+
+  pharmacyMedicineId String
+
+  medicineName String
+  quantity     Int
+  unitPrice    Decimal @db.Decimal(10, 2)
+  totalPrice   Decimal @db.Decimal(10, 2)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  pharmacyMedicine PharmacyMedicine @relation(fields: [pharmacyMedicineId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([pharmacyMedicineId])
+}

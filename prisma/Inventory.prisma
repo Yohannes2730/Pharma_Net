@@ -1,0 +1,29 @@
+enum InventoryTransactionType {
+  STOCK_RECEIVED
+  STOCK_SOLD
+  STOCK_ADJUSTED
+  STOCK_RETURNED
+  STOCK_EXPIRED
+}
+
+model InventoryTransaction {
+  id String @id @default(cuid())
+
+  pharmacyMedicineId String
+  type               InventoryTransactionType
+
+  quantity         Int
+  previousQuantity Int
+  newQuantity      Int
+
+  reason      String?
+  performedBy String
+
+  pharmacyMedicine PharmacyMedicine @relation(fields: [pharmacyMedicineId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([pharmacyMedicineId])
+  @@index([type])
+  @@index([createdAt])
+}

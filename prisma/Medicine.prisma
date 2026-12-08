@@ -27,7 +27,6 @@ model Medicine {
   requiresPrescription Boolean @default(false)
   isActive             Boolean @default(true)
 
-  // Correct relation
   pharmacyStocks PharmacyMedicine[]
 
   createdAt DateTime @default(now())
@@ -44,8 +43,14 @@ model PharmacyMedicine {
   expiryDate   DateTime?
   batchNumber  String?
 
+  minimumStock Int     @default(5)
+  isAvailable  Boolean @default(true)
+
   medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
   pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+
+  inventoryTransactions InventoryTransaction[]
+  orderItems            OrderItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -53,4 +58,5 @@ model PharmacyMedicine {
   @@unique([pharmacyId, medicineId, batchNumber])
   @@index([pharmacyId])
   @@index([medicineId])
+  @@index([expiryDate])
 }
