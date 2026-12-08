@@ -1,8 +1,7 @@
-<<<<<<< HEAD
 
 # Pharma-Net Backend
 ____________________________
-Production-oriented REST API for **Tena-Net**, a pharmacy and healthcare platform connecting patients, pharmacies, pharmacy administrators, pharmacists, and platform administrators.
+Production-oriented REST API for **Pharma_Net**, a pharmacy and healthcare platform connecting patients, pharmacies, pharmacy administrators, pharmacists, and platform administrators.
 
 The backend is built with **NestJS + Fastify + TypeScript**, with **Better Auth** for authentication, **Prisma + PostgreSQL** for data persistence, and Redis, Docker, Nginx, Google Maps, and WebSockets planned as supporting infrastructure.
 
