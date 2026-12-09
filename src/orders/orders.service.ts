@@ -1,26 +1,312 @@
-import { Injectable } from '@nestjs/common';
-import { CreateOrderDto } from './dto/create-order-item.dto';
-import { UpdateOrderDto } from './dto/update-order-status.dto';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
+import { Prisma, OrderStatus } from '@prisma/client';
+import { randomUUID } from 'crypto';
+
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateOrderDto } from './dto/create-order.dto';
 
 @Injectable()
-export class OrdersService {
-  create(createOrderDto: CreateOrderDto) {
-    return 'This action adds a new order';
+export class OrderService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // ==========================================
+  // PATIENT ORDER CREATION
+  // ==========================================
+
+  async createOrder(userId: string, dto: CreateOrderDto) {
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Find patient profile
+      const patient = await tx.patientProfile.findUnique({
+        where: { userId },
+      });
+
+      if (!patient) {
+        throw new NotFoundException('Patient profile not found.');
+      }
+
+      // 2. Validate pharmacy
+      const pharmacy = await tx.pharmacy.findUnique({
+        where: { id: dto.pharmacyId },
+      });
+
+      if (!pharmacy) {
+        throw new NotFoundException('Pharmacy not found.');
+      }
+
+      if (!['APPROVED', 'ACTIVE'].includes(pharmacy.status)) {
+        throw new BadRequestException(
+          'This pharmacy is not currently accepting orders.',
+        );
+      }
+
+      // 3. Validate delivery information
+      if (dto.orderType === 'DELIVERY' && !dto.deliveryAddress?.trim()) {
+        throw new BadRequestException(
+          'Delivery address is required for delivery orders.',
+        );
+      }
+
+      // 4. Validate order items
+      if (!dto.items || dto.items.length === 0) {
+        throw new BadRequestException(
+          'An order must contain at least one medicine.',
+        );
+      }
+
+      const stockIds = dto.items.map((item) => item.pharmacyMedicineId);
+
+      // Prevent duplicate stock IDs
+      if (new Set(stockIds).size !== stockIds.length) {
+        throw new BadRequestException(
+          'Duplicate medicines are not allowed. Combine their quantities.',
+        );
+      }
+
+      // Validate quantities
+      for (const item of dto.items) {
+        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+          throw new BadRequestException(
+            'Medicine quantities must be positive integers.',
+          );
+        }
+      }
+
+      // 5. Retrieve pharmacy stock records
+      const stocks = await tx.pharmacyMedicine.findMany({
+        where: {
+          id: { in: stockIds },
+          pharmacyId: pharmacy.id,
+          isAvailable: true,
+          medicine: {
+            isActive: true,
+          },
+        },
+        include: {
+          medicine: true,
+        },
+      });
+
+      if (stocks.length !== stockIds.length) {
+        throw new BadRequestException(
+          'One or more medicines are unavailable in this pharmacy.',
+        );
+      }
+
+      // 6. Validate stock and calculate prices
+      const stockMap = new Map(stocks.map((stock) => [stock.id, stock]));
+
+      let subtotal = new Prisma.Decimal(0);
+
+      const orderItems = dto.items.map((item) => {
+        const stock = stockMap.get(item.pharmacyMedicineId)!;
+
+        if (stock.quantity < item.quantity) {
+          throw new BadRequestException(
+            `Insufficient stock for ${stock.medicine.name}. Available: ${stock.quantity}.`,
+          );
+        }
+
+        const unitPrice = new Prisma.Decimal(stock.sellingPrice.toString());
+
+        const totalPrice = unitPrice.mul(item.quantity);
+
+        subtotal = subtotal.add(totalPrice);
+
+        return {
+          pharmacyMedicineId: stock.id,
+          medicineName: stock.medicine.name,
+          quantity: item.quantity,
+          unitPrice,
+          totalPrice,
+        };
+      });
+
+      // 7. Calculate delivery fee
+      const deliveryFee = new Prisma.Decimal(0);
+
+      const totalAmount = subtotal.add(deliveryFee);
+
+      // 8. Create order and items
+      return tx.order.create({
+        data: {
+          orderNumber: `ORD-${randomUUID()}`,
+          patientId: patient.id,
+          pharmacyId: pharmacy.id,
+          orderType: dto.orderType,
+          status: OrderStatus.PENDING,
+          deliveryAddress:
+            dto.orderType === 'DELIVERY' ? dto.deliveryAddress?.trim() : null,
+          patientNote: dto.patientNote?.trim() || null,
+          subtotal,
+          deliveryFee,
+          totalAmount,
+          items: {
+            create: orderItems,
+          },
+        },
+        include: {
+          items: true,
+          pharmacy: true,
+        },
+      });
+    });
   }
 
-  findAll() {
-    return `This action returns all orders`;
+  // ==========================================
+  // PATIENT ORDER QUERIES
+  // ==========================================
+
+  // Patient views their own orders
+  async getMyOrders(userId: string) {
+    const patient = await this.prisma.patientProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient profile not found.');
+    }
+
+    return this.prisma.order.findMany({
+      where: {
+        patientId: patient.id,
+      },
+      include: {
+        items: true,
+        pharmacy: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} order`;
+  // Patient views one of their own orders
+  async getMyOrder(userId: string, orderId: string) {
+    const patient = await this.prisma.patientProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient profile not found.');
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: {
+        id: orderId,
+        patientId: patient.id,
+      },
+      include: {
+        items: true,
+        pharmacy: true,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    return order;
   }
 
-  update(id: number, updateOrderDto: UpdateOrderDto) {
-    return `This action updates a #${id} order`;
+  // ==========================================
+  // RESOLVE PHARMACY FOR AUTHENTICATED USER
+  // ==========================================
+
+  async getUserPharmacyId(userId: string): Promise<string> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        role: true,
+        managedPharmacy: {
+          select: {
+            id: true,
+          },
+        },
+        pharmacistProfile: {
+          select: {
+            pharmacyId: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found.');
+    }
+
+    // Pharmacy admin
+    if (user.role === 'PHARMACY_ADMIN') {
+      if (!user.managedPharmacy) {
+        throw new BadRequestException(
+          'No pharmacy is associated with this admin account.',
+        );
+      }
+
+      return user.managedPharmacy.id;
+    }
+
+    // Pharmacist
+    if (user.role === 'PHARMACIST') {
+      if (!user.pharmacistProfile) {
+        throw new BadRequestException(
+          'No pharmacy is associated with this pharmacist account.',
+        );
+      }
+
+      return user.pharmacistProfile.pharmacyId;
+    }
+
+    throw new BadRequestException(
+      'You are not authorized to access pharmacy orders.',
+    );
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} order`;
+  // ==========================================
+  // PHARMACY ORDER MANAGEMENT
+  // ==========================================
+
+  // Pharmacy staff views all orders belonging to their pharmacy
+  async getPharmacyOrders(userId: string) {
+    const pharmacyId = await this.getUserPharmacyId(userId);
+
+    return this.prisma.order.findMany({
+      where: {
+        pharmacyId,
+      },
+      include: {
+        items: true,
+        pharmacy: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
+  // Pharmacy staff views one order belonging to their pharmacy
+  async getPharmacyOrder(userId: string, orderId: string) {
+    const pharmacyId = await this.getUserPharmacyId(userId);
+
+    const order = await this.prisma.order.findFirst({
+      where: {
+        id: orderId,
+        pharmacyId,
+      },
+      include: {
+        items: true,
+        pharmacy: true,
+      },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found in your pharmacy.');
+    }
+
+    return order;
   }
 }

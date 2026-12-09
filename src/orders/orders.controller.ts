@@ -1,32 +1,96 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { OrdersService } from './orders.service';
+
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+
+import { FastifyRequest } from 'fastify';
+
+import { OrderService } from './orders.service';
+import { CreateOrderDto } from './dto/create-order.dto';
+import { BetterAuthGuard } from '../auth/guards/better-auth.guard';
+
+type AuthenticatedRequest = FastifyRequest & {
+  auth: {
+    user: {
+      id: string;
+    };
+  };
+};
 
 @Controller('orders')
-export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+@UseGuards(BetterAuthGuard)
+export class OrderController {
+  constructor(
+    private readonly orderService: OrderService,
+  ) {}
 
+  // ==========================================
+  // PATIENT ENDPOINTS
+  // ==========================================
+
+  // POST /orders
   @Post()
-  create(@Body() createOrderDto: CreateOrderDto) {
-    return this.ordersService.create(createOrderDto);
+  createOrder(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateOrderDto,
+  ) {
+    return this.orderService.createOrder(
+      req.auth.user.id,
+      dto,
+    );
   }
 
+  // GET /orders
   @Get()
-  findAll() {
-    return this.ordersService.findAll();
+  getMyOrders(
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.orderService.getMyOrders(
+      req.auth.user.id,
+    );
   }
 
+  // ==========================================
+  // PHARMACY ENDPOINTS
+  // ==========================================
+
+  // GET /orders/pharmacy
+  @Get('pharmacy')
+  getPharmacyOrders(
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.orderService.getPharmacyOrders(
+      req.auth.user.id,
+    );
+  }
+
+  // GET /orders/pharmacy/:id
+  @Get('pharmacy/:id')
+  getPharmacyOrder(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') orderId: string,
+  ) {
+    return this.orderService.getPharmacyOrder(
+      req.auth.user.id,
+      orderId,
+    );
+  }
+
+  // GET /orders/:id
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ordersService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateOrderDto: UpdateOrderDto) {
-    return this.ordersService.update(+id, updateOrderDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.ordersService.remove(+id);
+  getMyOrder(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') orderId: string,
+  ) {
+    return this.orderService.getMyOrder(
+      req.auth.user.id,
+      orderId,
+    );
   }
 }
