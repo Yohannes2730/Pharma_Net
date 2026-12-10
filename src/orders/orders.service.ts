@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   Injectable,
@@ -12,149 +13,176 @@ import { CreateOrderDto } from './dto/create-order.dto';
 
 @Injectable()
 export class OrderService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
 
   // ==========================================
   // PATIENT ORDER CREATION
   // ==========================================
 
   async createOrder(userId: string, dto: CreateOrderDto) {
-    return this.prisma.$transaction(async (tx) => {
-      // 1. Find patient profile
-      const patient = await tx.patientProfile.findUnique({
-        where: { userId },
-      });
+    // 1. Validate order items
+    if (!dto.items || dto.items.length === 0) {
+      throw new BadRequestException(
+        'An order must contain at least one medicine.',
+      );
+    }
 
-      if (!patient) {
-        throw new NotFoundException('Patient profile not found.');
-      }
-
-      // 2. Validate pharmacy
-      const pharmacy = await tx.pharmacy.findUnique({
-        where: { id: dto.pharmacyId },
-      });
-
-      if (!pharmacy) {
-        throw new NotFoundException('Pharmacy not found.');
-      }
-
-      if (!['APPROVED', 'ACTIVE'].includes(pharmacy.status)) {
-        throw new BadRequestException(
-          'This pharmacy is not currently accepting orders.',
-        );
-      }
-
-      // 3. Validate delivery information
-      if (dto.orderType === 'DELIVERY' && !dto.deliveryAddress?.trim()) {
-        throw new BadRequestException(
-          'Delivery address is required for delivery orders.',
-        );
-      }
-
-      // 4. Validate order items
-      if (!dto.items || dto.items.length === 0) {
-        throw new BadRequestException(
-          'An order must contain at least one medicine.',
-        );
-      }
-
-      const stockIds = dto.items.map((item) => item.pharmacyMedicineId);
-
-      // Prevent duplicate stock IDs
-      if (new Set(stockIds).size !== stockIds.length) {
-        throw new BadRequestException(
-          'Duplicate medicines are not allowed. Combine their quantities.',
-        );
-      }
-
-      // Validate quantities
-      for (const item of dto.items) {
-        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-          throw new BadRequestException(
-            'Medicine quantities must be positive integers.',
-          );
-        }
-      }
-
-      // 5. Retrieve pharmacy stock records
-      const stocks = await tx.pharmacyMedicine.findMany({
-        where: {
-          id: { in: stockIds },
-          pharmacyId: pharmacy.id,
-          isAvailable: true,
-          medicine: {
-            isActive: true,
-          },
-        },
-        include: {
-          medicine: true,
-        },
-      });
-
-      if (stocks.length !== stockIds.length) {
-        throw new BadRequestException(
-          'One or more medicines are unavailable in this pharmacy.',
-        );
-      }
-
-      // 6. Validate stock and calculate prices
-      const stockMap = new Map(stocks.map((stock) => [stock.id, stock]));
-
-      let subtotal = new Prisma.Decimal(0);
-
-      const orderItems = dto.items.map((item) => {
-        const stock = stockMap.get(item.pharmacyMedicineId)!;
-
-        if (stock.quantity < item.quantity) {
-          throw new BadRequestException(
-            `Insufficient stock for ${stock.medicine.name}. Available: ${stock.quantity}.`,
-          );
-        }
-
-        const unitPrice = new Prisma.Decimal(stock.sellingPrice.toString());
-
-        const totalPrice = unitPrice.mul(item.quantity);
-
-        subtotal = subtotal.add(totalPrice);
-
-        return {
-          pharmacyMedicineId: stock.id,
-          medicineName: stock.medicine.name,
-          quantity: item.quantity,
-          unitPrice,
-          totalPrice,
-        };
-      });
-
-      // 7. Calculate delivery fee
-      const deliveryFee = new Prisma.Decimal(0);
-
-      const totalAmount = subtotal.add(deliveryFee);
-
-      // 8. Create order and items
-      return tx.order.create({
-        data: {
-          orderNumber: `ORD-${randomUUID()}`,
-          patientId: patient.id,
-          pharmacyId: pharmacy.id,
-          orderType: dto.orderType,
-          status: OrderStatus.PENDING,
-          deliveryAddress:
-            dto.orderType === 'DELIVERY' ? dto.deliveryAddress?.trim() : null,
-          patientNote: dto.patientNote?.trim() || null,
-          subtotal,
-          deliveryFee,
-          totalAmount,
-          items: {
-            create: orderItems,
-          },
-        },
-        include: {
-          items: true,
-          pharmacy: true,
-        },
-      });
+    // 2. Find patient profile
+    const patient = await this.prisma.patientProfile.findUnique({
+      where: { userId },
     });
+
+    if (!patient) {
+      throw new NotFoundException(
+        'Patient profile not found.',
+      );
+    }
+
+    // 3. Validate selected pharmacy
+    const pharmacy = await this.prisma.pharmacy.findUnique({
+      where: { id: dto.pharmacyId },
+    });
+
+    if (!pharmacy) {
+      throw new NotFoundException('Pharmacy not found.');
+    }
+
+    if (!['APPROVED', 'ACTIVE'].includes(pharmacy.status)) {
+      throw new BadRequestException(
+        'This pharmacy is not currently accepting orders.',
+      );
+    }
+
+    // 4. Validate delivery information
+    if (
+      dto.orderType === 'DELIVERY' &&
+      !dto.deliveryAddress?.trim()
+    ) {
+      throw new BadRequestException(
+        'Delivery address is required for delivery orders.',
+      );
+    }
+
+    // 5. Prevent duplicate stock IDs
+    const stockIds = dto.items.map(
+      (item) => item.pharmacyMedicineId,
+    );
+
+    if (new Set(stockIds).size !== stockIds.length) {
+      throw new BadRequestException(
+        'Duplicate medicines are not allowed. Combine their quantities.',
+      );
+    }
+
+    // 6. Validate quantities
+    for (const item of dto.items) {
+      if (
+        !Number.isInteger(item.quantity) ||
+        item.quantity <= 0
+      ) {
+        throw new BadRequestException(
+          'Medicine quantities must be positive integers.',
+        );
+      }
+    }
+
+    // 7. Retrieve pharmacy stock records
+    const stocks = await this.prisma.pharmacyMedicine.findMany({
+      where: {
+        id: { in: stockIds },
+        pharmacyId: pharmacy.id,
+        isAvailable: true,
+        medicine: {
+          isActive: true,
+        },
+      },
+      include: {
+        medicine: true,
+      },
+    });
+
+    if (stocks.length !== stockIds.length) {
+      throw new BadRequestException(
+        'One or more medicines are unavailable in this pharmacy.',
+      );
+    }
+
+    // 8. Validate stock and calculate prices
+    const stockMap = new Map(
+      stocks.map((stock) => [stock.id, stock]),
+    );
+
+    let subtotal = new Prisma.Decimal(0);
+
+    const orderItems = dto.items.map((item) => {
+      const stock = stockMap.get(
+        item.pharmacyMedicineId,
+      )!;
+
+      if (stock.quantity < item.quantity) {
+        throw new BadRequestException(
+          `Insufficient stock for ${stock.medicine.name}. Available: ${stock.quantity}.`,
+        );
+      }
+
+      const unitPrice = new Prisma.Decimal(
+        stock.sellingPrice.toString(),
+      );
+
+      const totalPrice = unitPrice.mul(item.quantity);
+
+      subtotal = subtotal.add(totalPrice);
+
+      return {
+        pharmacyMedicineId: stock.id,
+        medicineName: stock.medicine.name,
+        quantity: item.quantity,
+        unitPrice,
+        totalPrice,
+      };
+    });
+
+    // 9. Calculate delivery fee
+    // Replace with your actual delivery-fee business rules.
+    const deliveryFee = new Prisma.Decimal(0);
+
+    const totalAmount = subtotal.add(deliveryFee);
+
+    // 10. Create order and order items atomically
+    return this.prisma.$transaction(
+      async (tx) => {
+        return tx.order.create({
+          data: {
+            orderNumber: `ORD-${randomUUID()}`,
+            patientId: patient.id,
+            pharmacyId: pharmacy.id,
+            orderType: dto.orderType,
+            status: OrderStatus.PENDING,
+            deliveryAddress:
+              dto.orderType === 'DELIVERY'
+                ? dto.deliveryAddress?.trim()
+                : null,
+            patientNote: dto.patientNote?.trim() || null,
+            subtotal,
+            deliveryFee,
+            totalAmount,
+            items: {
+              create: orderItems,
+            },
+          },
+          include: {
+            items: true,
+            pharmacy: true,
+          },
+        });
+      },
+      {
+        maxWait: 10000,
+        timeout: 15000,
+      },
+    );
   }
 
   // ==========================================
@@ -168,7 +196,9 @@ export class OrderService {
     });
 
     if (!patient) {
-      throw new NotFoundException('Patient profile not found.');
+      throw new NotFoundException(
+        'Patient profile not found.',
+      );
     }
 
     return this.prisma.order.findMany({
@@ -192,7 +222,9 @@ export class OrderService {
     });
 
     if (!patient) {
-      throw new NotFoundException('Patient profile not found.');
+      throw new NotFoundException(
+        'Patient profile not found.',
+      );
     }
 
     const order = await this.prisma.order.findFirst({
@@ -304,7 +336,9 @@ export class OrderService {
     });
 
     if (!order) {
-      throw new NotFoundException('Order not found in your pharmacy.');
+      throw new NotFoundException(
+        'Order not found in your pharmacy.',
+      );
     }
 
     return order;
