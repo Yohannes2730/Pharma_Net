@@ -45,7 +45,6 @@ export class OrderController {
       dto,
     );
   }
-
   // GET /orders
   @Get()
   getMyOrders(
@@ -55,7 +54,6 @@ export class OrderController {
       req.auth.user.id,
     );
   }
-
   // ==========================================
   // PHARMACY ENDPOINTS
   // ==========================================
@@ -69,7 +67,6 @@ export class OrderController {
       req.auth.user.id,
     );
   }
-
   // GET /orders/pharmacy/:id
   @Get('pharmacy/:id')
   getPharmacyOrder(
@@ -81,7 +78,6 @@ export class OrderController {
       orderId,
     );
   }
-
   // GET /orders/:id
   @Get(':id')
   getMyOrder(
