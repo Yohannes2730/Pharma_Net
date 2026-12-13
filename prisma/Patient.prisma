@@ -12,7 +12,7 @@ model PatientProfile {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   prescriptions Prescription[]
-
+  medicationSchedules MedicationSchedule[]
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders Order[]
 }

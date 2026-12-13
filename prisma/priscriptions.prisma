@@ -93,6 +93,17 @@ model PrescriptionRequestItem {
   unitPrice    Decimal @db.Decimal(10, 2)
   totalPrice   Decimal @db.Decimal(10, 2)
 
+  // Pharmacist-confirmed medication instructions
+  dosage       String?
+  frequency    MedicationFrequency?
+  reminderTimes String[] @default([])
+  instructions String?
+
+  durationValue Int?
+  durationUnit  MedicationDurationUnit?
+
+  medicationSchedule MedicationSchedule?
+
   prescriptionRequest PrescriptionRequest @relation(fields: [prescriptionRequestId], references: [id], onDelete: Cascade)
 
   pharmacyMedicine PharmacyMedicine @relation(fields: [pharmacyMedicineId], references: [id], onDelete: Restrict)

@@ -1,0 +1,84 @@
+enum MedicationFrequency {
+  ONCE_DAILY
+  TWICE_DAILY
+  THREE_TIMES_DAILY
+  FOUR_TIMES_DAILY
+  EVERY_4_HOURS
+  EVERY_6_HOURS
+  EVERY_8_HOURS
+  EVERY_12_HOURS
+  AT_BEDTIME
+  AS_NEEDED
+  CUSTOM
+}
+
+enum MedicationDurationUnit {
+  DAY
+  WEEK
+  MONTH
+}
+
+enum MedicationReminderStatus {
+  PENDING
+  SENT
+  TAKEN
+  SKIPPED
+  MISSED
+  FAILED
+}
+
+model MedicationSchedule {
+  id                        String @id @default(cuid())
+  patientId                 String
+  prescriptionRequestItemId String @unique
+
+  medicineName String
+  dosage       String
+  frequency    MedicationFrequency
+  instructions String?
+
+  reminderTimes String[]
+
+  durationValue Int
+  durationUnit  MedicationDurationUnit
+
+  startDate DateTime
+  endDate   DateTime
+
+  timezone String  @default("Africa/Addis_Ababa")
+  isActive Boolean @default(true)
+
+  reminders MedicationReminder[]
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  prescriptionRequestItem PrescriptionRequestItem @relation(fields: [prescriptionRequestItemId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId, isActive])
+  @@index([endDate, isActive])
+}
+
+model MedicationReminder {
+  id         String @id @default(cuid())
+  scheduleId String
+
+  scheduledAt DateTime
+  status      MedicationReminderStatus @default(PENDING)
+
+  sentAt    DateTime?
+  takenAt   DateTime?
+  skippedAt DateTime?
+
+  failureReason String?
+
+  schedule MedicationSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([scheduleId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@index([scheduleId, scheduledAt])
+}
