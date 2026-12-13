@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CreateReminderDto } from './dto/create-reminder.dto';
+import { CreateReminderDto } from './dto/create-medication-schedule.dto';
 import { UpdateReminderDto } from './dto/update-reminder.dto';
 
 @Injectable()

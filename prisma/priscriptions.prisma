@@ -94,10 +94,10 @@ model PrescriptionRequestItem {
   totalPrice   Decimal @db.Decimal(10, 2)
 
   // Pharmacist-confirmed medication instructions
-  dosage       String?
-  frequency    MedicationFrequency?
-  reminderTimes String[] @default([])
-  instructions String?
+  dosage        String?
+  frequency     MedicationFrequency?
+  reminderTimes String[]             @default([])
+  instructions  String?
 
   durationValue Int?
   durationUnit  MedicationDurationUnit?

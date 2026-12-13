@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { ReminderService } from './reminder.service';
-import { CreateReminderDto } from './dto/create-reminder.dto';
+import { CreateReminderDto } from './dto/create-medication-schedule.dto';
 import { UpdateReminderDto } from './dto/update-reminder.dto';
 
 @Controller('reminder')

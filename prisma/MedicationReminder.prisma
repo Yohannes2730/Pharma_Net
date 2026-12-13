@@ -53,8 +53,8 @@ model MedicationSchedule {
   patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   prescriptionRequestItem PrescriptionRequestItem @relation(fields: [prescriptionRequestItemId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
 
   @@index([patientId, isActive])
   @@index([endDate, isActive])
