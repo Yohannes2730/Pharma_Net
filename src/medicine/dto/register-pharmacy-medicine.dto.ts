@@ -48,9 +48,8 @@ export class RegisterPharmacyMedicineDto {
   @IsString()
   description?: string;
 
-  @IsOptional()
   @IsBoolean()
-  requiresPrescription?: boolean;
+  requiresPrescription!: boolean;
 
   @IsInt()
   @Min(1)

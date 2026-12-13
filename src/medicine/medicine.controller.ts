@@ -5,6 +5,7 @@ import {
   Post,
   Body,
   Param,
+  Query,
   Req,
   UseGuards,
   UnauthorizedException,
@@ -14,6 +15,7 @@ import { MedicineService } from './medicine.service';
 import { AddPharmacyStockDto } from './dto/add-pharmacy-stock.dto';
 import { BetterAuthGuard } from '../auth/guards/better-auth.guard';
 import { RegisterPharmacyMedicineDto } from './dto/register-pharmacy-medicine.dto';
+import { SearchMedicinesDto } from './dto/search-medicines.dto';
 interface AuthenticatedRequest {
   auth?: {
     user: {
@@ -67,6 +69,14 @@ export class MedicineController {
     @Param('code') code: string,
   ) {
     return this.medicineService.lookupByBarcode(code);
+  }
+
+  // GET /medicine/search?query=...
+  @Get('search')
+  searchOverTheCounterMedicines(
+    @Query() query: SearchMedicinesDto,
+  ) {
+    return this.medicineService.searchOverTheCounterMedicines(query);
   }
   // POST /medicine/pharmacy/:pharmacyId/stock
   // Add medicine to pharmacy stock.

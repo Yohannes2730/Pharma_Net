@@ -31,6 +31,10 @@ model Medicine {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([genericName])
+  @@index([isActive])
 }
 
 model PharmacyMedicine {
@@ -38,6 +42,7 @@ model PharmacyMedicine {
   pharmacyId String
   medicineId String
 
+  // Stock information
   quantity     Int       @default(0)
   sellingPrice Decimal   @db.Decimal(10, 2)
   expiryDate   DateTime?
@@ -47,10 +52,12 @@ model PharmacyMedicine {
   isAvailable  Boolean @default(true)
 
   medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
-  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
 
-  inventoryTransactions InventoryTransaction[]
-  orderItems            OrderItem[]
+  pharmacy                 Pharmacy                  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  // Related records
+  inventoryTransactions    InventoryTransaction[]
+  orderItems               OrderItem[]
+  prescriptionRequestItems PrescriptionRequestItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -59,4 +66,5 @@ model PharmacyMedicine {
   @@index([pharmacyId])
   @@index([medicineId])
   @@index([expiryDate])
+  @@index([isAvailable])
 }

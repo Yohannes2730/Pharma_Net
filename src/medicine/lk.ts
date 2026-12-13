@@ -83,8 +83,7 @@ export class MedicineService {
             barcode,
             qrCode,
             description: dto.description?.trim() || null,
-            requiresPrescription:
-              dto.requiresPrescription ?? false,
+            requiresPrescription: dto.requiresPrescription,
           },
         });
 

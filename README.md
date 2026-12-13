@@ -262,28 +262,13 @@ Only Super Admins can approve or reject pharmacies.
 
 ### Medicine Management
 
-Medicines created by pharmacists require Pharmacy Admin approval:
+Medicines are classified as either over-the-counter or prescription-required
+when registered. Registration must explicitly provide `requiresPrescription`;
+do not assume an unclassified medicine is OTC.
 
-```text
-Pharmacist
-    │
-    ▼
-Create Medicine
-    │
-    ▼
-  PENDING
-    │
-    ▼
-Pharmacy Admin Review
-    │
-    ▼
- APPROVED
-    │
-    ▼
-Visible to Patients
-```
-
-Only active and approved medicines are publicly visible.
+`GET /medicine/search?query=...` returns only active OTC medicines with
+available stock at approved or active pharmacies. Prescription-required
+medicines are not returned from this patient catalog.
 
 ---
 
@@ -313,80 +298,50 @@ Pharmacy staff cannot modify inventory belonging to another pharmacy.
 
 ### Prescription Management
 
-Patients can upload prescriptions for pharmacist review.
+Prescription-required medicines are fulfilled only through prescription
+requests; they cannot be included in `POST /orders`.
 
 Workflow:
 
 ```text
-Patient Upload
+Patient uploads prescription
       │
       ▼
-PENDING_REVIEW
+Patient selects pharmacy
       │
       ▼
-UNDER_REVIEW
-      │
-      ├──► VERIFIED
-      ├──► REJECTED
-      └──► CLARIFICATION_REQUIRED
+PENDING ──► ACCEPTED ──► PROCESSING
+                            │
+                            ▼
+                    Pharmacist submits
+                     itemized offer
+                            │
+                            ▼
+                          READY
+                       ┌────┴────┐
+                       ▼         ▼
+                   CONFIRMED  CANCELLED
+                       │
+                       ▼
+                   COMPLETED
 ```
 
-Prescription rejection requires a reason, and clarification requests require a message/reason.
+Pharmacists submit offers with `POST /prescriptions/requests/:requestId/offer`.
+Patients can confirm or decline using the corresponding `/confirm` and
+`/decline` endpoints. Confirming rechecks and reduces the offered stock inside
+a transaction; only a confirmed request can be marked completed by the
+pharmacy. Prescription request items and state are separate from regular
+`Order` records.
 
 ---
 
-### Orders
+### OTC Ordering
 
-Order workflow:
-
-```text
-PLACED
-   │
-   ▼
-PRESCRIPTION_VERIFIED
-   │
-   ▼
-PREPARING
-   │
-   ▼
-READY
-   │
-   ▼
-OUT_FOR_DELIVERY
-   │
-   ▼
-DELIVERED
-```
-
-Patients can access only their own orders, while pharmacy staff can access only orders belonging to their pharmacy.
-
----
-
-### Cart & Checkout
-
-Checkout validates:
-
-1. Cart contents
-2. Medicine availability
-3. Medicine approval
-4. Stock
-5. Pharmacy status
-6. Prescription requirements
-7. Subtotal
-8. Delivery fee
-9. Order creation
-10. Order items
-11. Stock reservation/reduction
-12. Cart clearing
-
-Payment is **demo-only**.
-
-Supported methods:
-
-- `CASH_ON_DELIVERY`
-- `MOBILE_MONEY_DEMO`
-- `CARD_DEMO`
-- `PHARMACY_PICKUP`
+Patients create regular orders through `POST /orders`. The API validates
+pharmacy availability and stock, calculates prices from pharmacy inventory,
+and rejects any prescription-required item. Patients can access only their
+own orders. The backend does not currently implement a cart or payment
+workflow.
 
 No real payment provider is connected.
 

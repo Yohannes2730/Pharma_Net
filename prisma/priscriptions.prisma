@@ -16,6 +16,7 @@ enum PrescriptionRequestStatus {
   REJECTED
   PROCESSING
   READY
+  CONFIRMED
   COMPLETED
   CANCELLED
 }
@@ -29,12 +30,11 @@ model Prescription {
   notes     String?
   status    PrescriptionStatus @default(UPLOADED)
 
+  patient  PatientProfile        @relation(fields: [patientId], references: [id], onDelete: Cascade)
   requests PrescriptionRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId])
   @@index([status])
@@ -52,13 +52,54 @@ model PrescriptionRequest {
   patientNote     String?
   pharmacyNote    String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  // Pharmacist review and audit information
+  reviewedByUserId String?
+  reviewedAt       DateTime?
+  acceptedAt       DateTime?
+  offerPreparedAt  DateTime?
+
+  // Patient confirmation
+  patientConfirmedAt DateTime?
+
+  // Order completion
+  completedAt DateTime?
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
-  pharmacy     Pharmacy     @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+
+  pharmacy Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Restrict)
+
+  items PrescriptionRequestItem[]
+
+  // One prescription request can generate at most one formal order
+  order Order?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([prescriptionId])
   @@index([pharmacyId, status])
   @@index([requestType])
+  @@index([reviewedByUserId])
+}
+
+model PrescriptionRequestItem {
+  id                    String @id @default(cuid())
+  prescriptionRequestId String
+  pharmacyMedicineId    String
+
+  // Medicine information snapshot
+  medicineName String
+  quantity     Int
+  unitPrice    Decimal @db.Decimal(10, 2)
+  totalPrice   Decimal @db.Decimal(10, 2)
+
+  prescriptionRequest PrescriptionRequest @relation(fields: [prescriptionRequestId], references: [id], onDelete: Cascade)
+
+  pharmacyMedicine PharmacyMedicine @relation(fields: [pharmacyMedicineId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@unique([prescriptionRequestId, pharmacyMedicineId])
+  @@index([prescriptionRequestId])
+  @@index([pharmacyMedicineId])
 }

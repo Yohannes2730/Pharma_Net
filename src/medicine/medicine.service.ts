@@ -12,6 +12,7 @@ import { Prisma, PharmacyStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddPharmacyStockDto } from './dto/add-pharmacy-stock.dto';
 import { RegisterPharmacyMedicineDto } from './dto/register-pharmacy-medicine.dto';
+import { SearchMedicinesDto } from './dto/search-medicines.dto';
 
 interface MedicineActor {
   id: string;
@@ -78,8 +79,7 @@ async registerPharmacyMedicine(
           barcode,
           qrCode,
           description: dto.description?.trim() || null,
-          requiresPrescription:
-            dto.requiresPrescription ?? false,
+          requiresPrescription: dto.requiresPrescription,
         },
       });
 
@@ -350,6 +350,61 @@ async registerPharmacyMedicine(
       },
     };
   }
+
+  async searchOverTheCounterMedicines(dto: SearchMedicinesDto) {
+    const query = dto.query?.trim();
+    const searchFilter = query
+      ? {
+          OR: [
+            { name: { contains: query, mode: 'insensitive' as const } },
+            { genericName: { contains: query, mode: 'insensitive' as const } },
+            { brandName: { contains: query, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+
+    return this.prisma.pharmacyMedicine.findMany({
+      where: {
+        isAvailable: true,
+        quantity: { gt: 0 },
+        medicine: {
+          isActive: true,
+          requiresPrescription: false,
+          ...searchFilter,
+        },
+        pharmacy: {
+          status: { in: [PharmacyStatus.APPROVED, PharmacyStatus.ACTIVE] },
+        },
+      },
+      select: {
+        id: true,
+        quantity: true,
+        sellingPrice: true,
+        medicine: {
+          select: {
+            id: true,
+            name: true,
+            genericName: true,
+            brandName: true,
+            strength: true,
+            dosageForm: true,
+            manufacturer: true,
+          },
+        },
+        pharmacy: {
+          select: {
+            id: true,
+            name: true,
+            region: true,
+            cityZone: true,
+          },
+        },
+      },
+      orderBy: [{ medicine: { name: 'asc' } }, { createdAt: 'desc' }],
+      take: 50,
+    });
+  }
+
   // Check whether the user can manage this pharmacy's stock.
   private async ensureCanManageStock(
     pharmacyId: string,

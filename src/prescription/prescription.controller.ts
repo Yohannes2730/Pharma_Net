@@ -20,6 +20,7 @@ import { BetterAuthGuard } from '../auth/guards/better-auth.guard';
 import { FindNearbyPharmaciesDto } from './dto/find-nearby-pharmacies.dto';
 import { CreatePrescriptionRequestDto } from './dto/create-prescription-request.dto';
 import { UpdatePrescriptionRequestStatusDto } from './dto/update-prescription-request-status.dto';
+import { PreparePrescriptionOfferDto } from './dto/prepare-prescription-offer.dto';
 
 type AuthenticatedRequest = FastifyRequest & {
   auth: {
@@ -178,15 +179,49 @@ export class PrescriptionsController {
   @Get('pharmacy/requests')
   async findPharmacyRequests(@Req() request: FastifyRequest) {
     const authRequest = request as AuthenticatedRequest;
-    const pharmacyId = authRequest.auth.user.pharmacyId;
+    return this.prescriptionsService.findPharmacyRequests(
+      authRequest.auth.user.id,
+    );
+  }
 
-    if (!pharmacyId) {
-      throw new BadRequestException(
-        'Pharmacy account is not associated with a pharmacy',
-      );
-    }
+  @Post('requests/:requestId/offer')
+  prepareOffer(
+    @Param('requestId') requestId: string,
+    @Body() dto: PreparePrescriptionOfferDto,
+    @Req() request: FastifyRequest,
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    return this.prescriptionsService.prepareOffer(
+      requestId,
+      authRequest.auth.user.id,
+      dto.items,
+    );
+  }
 
-    return this.prescriptionsService.findPharmacyRequests(pharmacyId);
+  @Post('requests/:requestId/confirm')
+  confirmOffer(
+    @Param('requestId') requestId: string,
+    @Req() request: FastifyRequest,
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    return this.prescriptionsService.respondToOffer(
+      requestId,
+      authRequest.auth.user.id,
+      true,
+    );
+  }
+
+  @Post('requests/:requestId/decline')
+  declineOffer(
+    @Param('requestId') requestId: string,
+    @Req() request: FastifyRequest,
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    return this.prescriptionsService.respondToOffer(
+      requestId,
+      authRequest.auth.user.id,
+      false,
+    );
   }
 
   // ------------------------------------------
@@ -200,17 +235,10 @@ export class PrescriptionsController {
     @Req() request: FastifyRequest,
   ) {
     const authRequest = request as AuthenticatedRequest;
-    const pharmacyId = authRequest.auth.user.pharmacyId;
-
-    if (!pharmacyId) {
-      throw new BadRequestException(
-        'Pharmacy account is not associated with a pharmacy',
-      );
-    }
 
     return this.prescriptionsService.updateRequestStatus(
       requestId,
-      pharmacyId,
+      authRequest.auth.user.id,
       dto,
     );
   }
