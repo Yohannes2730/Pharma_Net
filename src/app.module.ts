@@ -13,6 +13,8 @@ import { RedisModule } from './redis/redis.module';
 import { OrderModule } from './orders/orders.module';
 import { PriscriptionModule } from './prescription/prescription.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { ReminderModule } from './reminder/reminder.module';
+import { NotificationModule } from './notification/notification.module';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { InventoryModule } from './inventory/inventory.module';
     OrderModule,
     PriscriptionModule,
     InventoryModule,
+    ReminderModule,
+    NotificationModule,
 
   ],
   controllers: [AppController],
