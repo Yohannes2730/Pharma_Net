@@ -307,7 +307,6 @@ export class MedicationReminderService {
         'Medication schedules can only be created after the patient confirms the pharmacist offer.',
       );
     }
-
     // Calculate treatment end date using calendar duration.
     const startDateKey = getLocalDateKey(startDate, timezone);
 
@@ -457,7 +456,6 @@ export class MedicationReminderService {
         'Patients can only mark reminders as TAKEN or SKIPPED.',
       );
     }
-
     const reminder =
       await this.prisma.medicationReminder.findFirst({
         where: {
