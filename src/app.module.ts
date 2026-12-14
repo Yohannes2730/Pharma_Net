@@ -13,7 +13,7 @@ import { RedisModule } from './redis/redis.module';
 import { OrderModule } from './orders/orders.module';
 import { PriscriptionModule } from './prescription/prescription.module';
 import { InventoryModule } from './inventory/inventory.module';
-import { ReminderModule } from './reminder/reminder.module';
+import { MedicationReminderModule} from './medication-reminder/medication-reminder.module';
 import { NotificationModule } from './notification/notification.module';
 
 @Module({
@@ -32,7 +32,7 @@ import { NotificationModule } from './notification/notification.module';
     OrderModule,
     PriscriptionModule,
     InventoryModule,
-    ReminderModule,
+    MedicationReminderModule,
     NotificationModule,
 
   ],
