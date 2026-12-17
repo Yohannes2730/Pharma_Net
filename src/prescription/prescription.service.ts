@@ -72,7 +72,6 @@ export class PrescriptionsService {
   // ==========================================
   // DISTANCE CALCULATION
   // ==========================================
-
   private calculateDistance(
     lat1: number,
     lon1: number,

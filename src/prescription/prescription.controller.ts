@@ -183,7 +183,6 @@ export class PrescriptionsController {
       authRequest.auth.user.id,
     );
   }
-
   @Post('requests/:requestId/offer')
   prepareOffer(
     @Param('requestId') requestId: string,
