@@ -107,7 +107,7 @@ async function bootstrap() {
         ...(request.method !== 'GET' && request.method !== 'HEAD'
           ? { body: JSON.stringify(request.body ?? {}) }
           : {}),
-      });
+      });        
 
       const response = await auth.handler(authRequest);
 
