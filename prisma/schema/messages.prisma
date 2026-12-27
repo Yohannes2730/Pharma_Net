@@ -1,7 +1,10 @@
 enum MessageType {
   TEXT
   IMAGE
+  VIDEO
+  AUDIO
   FILE
+  LOCATION
   SYSTEM
 }
 
