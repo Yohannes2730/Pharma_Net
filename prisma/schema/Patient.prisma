@@ -15,4 +15,5 @@ model PatientProfile {
   medicationSchedules MedicationSchedule[]
   user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders              Order[]
+  conversations Conversation[]
 }

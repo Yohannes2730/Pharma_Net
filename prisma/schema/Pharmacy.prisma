@@ -53,6 +53,7 @@ model Pharmacy {
   updatedAt            DateTime              @updatedAt
   prescriptionRequests PrescriptionRequest[]
   orders               Order[]
+  conversations Conversation[]
 }
 
 model Pharmacist {
