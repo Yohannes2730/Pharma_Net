@@ -17,6 +17,8 @@ import { MedicationReminderModule} from './medication-reminder/medication-remind
 import { NotificationModule } from './notification/notification.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { MessagesModule } from './messages/messages.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -38,6 +40,8 @@ import { MessagesModule } from './messages/messages.module';
     NotificationModule,
     RemindersModule,
     MessagesModule,
+    NotificationsModule,
+    DashboardModule,
 
   ],
   controllers: [AppController],
