@@ -15,6 +15,8 @@ import { PriscriptionModule } from './prescription/prescription.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { MedicationReminderModule} from './medication-reminder/medication-reminder.module';
 import { NotificationModule } from './notification/notification.module';
+import { RemindersModule } from './reminders/reminders.module';
+import { MessagesModule } from './messages/messages.module';
 
 @Module({
   imports: [
@@ -34,6 +36,8 @@ import { NotificationModule } from './notification/notification.module';
     InventoryModule,
     MedicationReminderModule,
     NotificationModule,
+    RemindersModule,
+    MessagesModule,
 
   ],
   controllers: [AppController],
