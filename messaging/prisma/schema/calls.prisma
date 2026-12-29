@@ -1,0 +1,29 @@
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+enum CallStatus {
+  INITIATED
+  RINGING
+  ACCEPTED
+  REJECTED
+  MISSED
+  ENDED
+  CANCELLED
+}
+
+model CallSession {
+  id             String     @id @default(cuid())
+  conversationId String
+  callerId       String
+  type           CallType
+  status         CallStatus @default(INITIATED)
+  startedAt      DateTime   @default(now())
+  answeredAt     DateTime?
+  endedAt        DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, startedAt])
+}
