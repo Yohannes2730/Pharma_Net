@@ -1,0 +1,70 @@
+enum DosageForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  CREAM
+  OINTMENT
+  DROPS
+  INHALER
+  POWDER
+  OTHER
+}
+
+model Medicine {
+  id           String     @id @default(cuid())
+  name         String
+  genericName  String?
+  brandName    String?
+  strength     String?
+  dosageForm   DosageForm
+  manufacturer String?
+
+  barcode String? @unique
+  qrCode  String? @unique
+
+  description          String?
+  requiresPrescription Boolean @default(false)
+  isActive             Boolean @default(true)
+
+  pharmacyStocks PharmacyMedicine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([genericName])
+  @@index([isActive])
+}
+
+model PharmacyMedicine {
+  id         String @id @default(cuid())
+  pharmacyId String
+  medicineId String
+
+  // Stock information
+  quantity     Int       @default(0)
+  sellingPrice Decimal   @db.Decimal(10, 2)
+  expiryDate   DateTime?
+  batchNumber  String?
+
+  minimumStock Int     @default(5)
+  isAvailable  Boolean @default(true)
+
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+
+  pharmacy                 Pharmacy                  @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  // Related records
+  inventoryTransactions    InventoryTransaction[]
+  orderItems               OrderItem[]
+  prescriptionRequestItems PrescriptionRequestItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([pharmacyId, medicineId, batchNumber])
+  @@index([pharmacyId])
+  @@index([medicineId])
+  @@index([expiryDate])
+  @@index([isAvailable])
+}
