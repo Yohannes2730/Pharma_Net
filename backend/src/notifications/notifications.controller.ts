@@ -1,34 +1,102 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+
 import { NotificationsService } from './notifications.service';
-import { CreateNotificationDto } from './dto/create-notification.dto';
-import { UpdateNotificationDto } from './dto/update-notification.dto';
+
+import { GetNotificationsQueryDto } from './dto/get-notifications-query.dto';
+import { NotificationIdParamDto } from './dto/notification-id-param.dto';
+
+import { BetterAuthGuard } from '../auth/guards/better-auth.guard';
 
 @Controller('notifications')
+@UseGuards(BetterAuthGuard)
 export class NotificationsController {
-  constructor(private readonly notificationsService: NotificationsService) {}
+  constructor(
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
-  @Post()
-  create(@Body() createNotificationDto: CreateNotificationDto) {
-    return this.notificationsService.create(createNotificationDto);
-  }
-
+  /**
+   * Get authenticated user's notifications.
+   */
   @Get()
-  findAll() {
-    return this.notificationsService.findAll();
+  getNotifications(
+    @Req() req: any,
+    @Query() query: GetNotificationsQueryDto,
+  ) {
+    return this.notificationsService.getNotifications(
+      req.auth.user.id,
+      query,
+    );
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.notificationsService.findOne(+id);
+  /**
+   * Get authenticated user's unread notification count.
+   */
+  @Get('unread-count')
+  getUnreadCount(@Req() req: any) {
+    return this.notificationsService.getUnreadCount(
+      req.auth.user.id,
+    );
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateNotificationDto: UpdateNotificationDto) {
-    return this.notificationsService.update(+id, updateNotificationDto);
+  /**
+   * Mark a specific notification as read.
+   */
+  @Patch(':id/read')
+  markAsRead(
+    @Req() req: any,
+    @Param() params: NotificationIdParamDto,
+  ) {
+    return this.notificationsService.markAsRead(
+      req.auth.user.id,
+      params.id,
+    );
   }
 
+  /**
+   * Mark all notifications as read.
+   */
+  @Patch('read-all')
+  markAllAsRead(@Req() req: any) {
+    return this.notificationsService.markAllAsRead(
+      req.auth.user.id,
+    );
+  }
+
+  /**
+   * Delete a specific notification.
+   */
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.notificationsService.remove(+id);
+  @HttpCode(HttpStatus.OK)
+  deleteNotification(
+    @Req() req: any,
+    @Param() params: NotificationIdParamDto,
+  ) {
+    return this.notificationsService.deleteNotification(
+      req.auth.user.id,
+      params.id,
+    );
+  }
+
+  /**
+   * Delete all notifications belonging to the authenticated user.
+   */
+  @Delete()
+  @HttpCode(HttpStatus.OK)
+  deleteAllNotifications(@Req() req: any) {
+    return this.notificationsService.deleteAllNotifications(
+      req.auth.user.id,
+    );
   }
 }
