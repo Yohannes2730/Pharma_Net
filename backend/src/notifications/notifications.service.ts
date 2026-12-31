@@ -20,9 +20,8 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  /**
-   * Create a notification and outbox event atomically.
-   */
+   // Create a notification and outbox event atomically.
+  
   async createNotification(input: CreateNotificationInput) {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -78,10 +77,8 @@ export class NotificationsService {
       throw error;
     }
   }
-
-  /**
-   * Get notifications with pagination and filters.
-   */
+   // Get notifications with pagination and filters.
+   
   async getNotifications(
     userId: string,
     query: GetNotificationsQueryDto,
@@ -134,10 +131,8 @@ export class NotificationsService {
       },
     };
   }
-
-  /**
-   * Get unread notification count.
-   */
+   // Get unread notification count.
+   
   async getUnreadCount(userId: string) {
     return this.prisma.notification.count({
       where: {
@@ -150,10 +145,8 @@ export class NotificationsService {
       },
     });
   }
-
-  /**
-   * Mark a notification as read.
-   */
+   // Mark a notification as read.
+   
   async markAsRead(
     userId: string,
     notificationId: string,
@@ -192,10 +185,8 @@ export class NotificationsService {
       },
     });
   }
-
-  /**
-   * Mark all notifications as read.
-   */
+   // Mark all notifications as read.
+   
   async markAllAsRead(userId: string) {
     const result = await this.prisma.notification.updateMany({
       where: {
@@ -212,10 +203,8 @@ export class NotificationsService {
       updatedCount: result.count,
     };
   }
-
-  /**
-   * Delete one notification.
-   */
+//Delete one notification.
+  
   async deleteNotification(
     userId: string,
     notificationId: string,
@@ -235,10 +224,8 @@ export class NotificationsService {
       message: 'Notification deleted successfully.',
     };
   }
-
-  /**
-   * Delete all notifications belonging to a user.
-   */
+   // Delete all notifications belonging to a user.
+   
   async deleteAllNotifications(userId: string) {
     const result = await this.prisma.notification.deleteMany({
       where: {

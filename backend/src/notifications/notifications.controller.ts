@@ -26,9 +26,8 @@ export class NotificationsController {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  /**
-   * Get authenticated user's notifications.
-   */
+   // Get authenticated user's notifications.
+   
   @Get()
   getNotifications(
     @Req() req: any,
@@ -39,20 +38,16 @@ export class NotificationsController {
       query,
     );
   }
-
-  /**
-   * Get authenticated user's unread notification count.
-   */
+   // Get authenticated user's unread notification count.
+   
   @Get('unread-count')
   getUnreadCount(@Req() req: any) {
     return this.notificationsService.getUnreadCount(
       req.auth.user.id,
     );
   }
-
-  /**
-   * Mark a specific notification as read.
-   */
+   // Mark a specific notification as read.
+   
   @Patch(':id/read')
   markAsRead(
     @Req() req: any,
@@ -63,20 +58,16 @@ export class NotificationsController {
       params.id,
     );
   }
-
-  /**
-   * Mark all notifications as read.
-   */
+   // Mark all notifications as read.
+   
   @Patch('read-all')
   markAllAsRead(@Req() req: any) {
     return this.notificationsService.markAllAsRead(
       req.auth.user.id,
     );
   }
-
-  /**
-   * Delete a specific notification.
-   */
+   // Delete a specific notification.
+   
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   deleteNotification(
@@ -88,10 +79,8 @@ export class NotificationsController {
       params.id,
     );
   }
-
-  /**
-   * Delete all notifications belonging to the authenticated user.
-   */
+   // Delete all notifications belonging to the authenticated user.
+   
   @Delete()
   @HttpCode(HttpStatus.OK)
   deleteAllNotifications(@Req() req: any) {
